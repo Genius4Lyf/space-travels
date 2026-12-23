@@ -112,7 +112,7 @@ const SRGB = ['earth', 'night', 'moon', 'mars', 'europa', 'titan', 'jupiter', 'c
 export const T = {}, G = {};
 export async function loadTextures(onStep) {
   const names = ['earth.jpg', 'night.jpg', 'water.jpg', 'clouds.jpg', 'moon.jpg', 'mars.jpg', 'europa.jpg', 'titan.jpg', 'jupiter.jpg', 'coast.jpg', 'soil.jpg', 'soil_n.jpg', 'ice_n.jpg', 'puff.png', 'galaxy.jpg', 'elev.jpg', 'noise.jpg', 'suit_b.jpg'], mdl = ['saturn', 'tower', 'lm', 'csm', 'iss', 'suit', 'vab'], all = names.length + mdl.length;
-  let n = 0; const gl = new GLTFLoader(), models = Promise.all(mdl.map(k => gl.loadAsync('mdl/' + k + '.glb').then(g => { G[k] = g.scene; g.scene.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.geometry.userData.keep = true; } }); onStep(++n / all); })));
+  let n = 0; const gl = new GLTFLoader(), models = Promise.all(mdl.map(k => fetch('mdl/' + k + '.json').then(r => { if (!r.ok) throw new Error('mdl/' + k + ' ' + r.status); return r.json(); }).then(j => gl.parseAsync(Uint8Array.from(atob(j.data), c => c.charCodeAt(0)).buffer, '')).then(g => { G[k] = g.scene; g.scene.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.geometry.userData.keep = true; } }); onStep(++n / all); })));
   await Promise.all(names.map(f => new THREE.TextureLoader().loadAsync('tex/' + f).then(t => {
     const k = f.split('.')[0];
     if (SRGB.includes(k)) t.colorSpace = THREE.SRGBColorSpace;

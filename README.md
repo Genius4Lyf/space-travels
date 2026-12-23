@@ -44,7 +44,7 @@ You run it: fill the tanks, set the heading, pick a gap in the wind, close out t
 | `js/launch.js`, `cruise.js`, `landing.js`, `eva.js` | The four stages |
 | `js/surface.js` | Terrain, sky and weather on each world |
 | `tex/` | Textures |
-| `mdl/` | 3D models |
+| `mdl/` | 3D models: GLB files stored as base64 inside JSON, so any static host serves them |
 
 Player progress is saved in the browser with `localStorage`. There are no accounts or online leaderboard yet.
 
