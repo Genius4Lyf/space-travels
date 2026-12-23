@@ -5,6 +5,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 export const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -82,6 +83,7 @@ export class Gfx {
       if (a.dot(fw) > 0.15) {
         want = Math.min(1, clamp(1.35 - Math.max(Math.abs(p.x), Math.abs(p.y))) * 1.6) * (u.flare ?? 1); f.sun.value.set(p.x * 0.5 + 0.5, p.y * 0.5 + 0.5);
         for (const o of u.occ || []) { if (!o.visible) continue; const c = o.getWorldPosition(new THREE.Vector3()).sub(cam.position), b = c.dot(a), R = o.userData.R * o.scale.x; if (b > 0) want *= smooth(R * 0.997, R * 1.012, Math.sqrt(Math.max(0, c.lengthSq() - b * b))); }
+        want *= u.vis ?? 1;
       }
     }
     this.fv = damp(this.fv, want, 14, dt); f.fv.value = this.fv; this.hurt = damp(this.hurt, 0, 2.6, dt); f.hurt.value = this.hurt; f.t.value = (f.t.value + dt) % 10; f.asp.value = this.w / this.h;
@@ -107,19 +109,20 @@ export class Gfx {
 
 /* ---------- textures ---------- */
 const SRGB = ['earth', 'night', 'moon', 'mars', 'europa', 'titan', 'jupiter', 'coast', 'soil', 'puff', 'galaxy'];
-export const T = {};
+export const T = {}, G = {};
 export async function loadTextures(onStep) {
-  const names = ['earth.jpg', 'night.jpg', 'water.jpg', 'clouds.jpg', 'moon.jpg', 'mars.jpg', 'europa.jpg', 'titan.jpg', 'jupiter.jpg', 'coast.jpg', 'soil.jpg', 'soil_n.jpg', 'ice_n.jpg', 'puff.png', 'galaxy.jpg'];
-  let n = 0;
+  const names = ['earth.jpg', 'night.jpg', 'water.jpg', 'clouds.jpg', 'moon.jpg', 'mars.jpg', 'europa.jpg', 'titan.jpg', 'jupiter.jpg', 'coast.jpg', 'soil.jpg', 'soil_n.jpg', 'ice_n.jpg', 'puff.png', 'galaxy.jpg', 'elev.jpg', 'noise.jpg', 'suit_b.jpg'], mdl = ['saturn', 'tower', 'lm', 'csm', 'iss', 'suit', 'vab'], all = names.length + mdl.length;
+  let n = 0; const gl = new GLTFLoader(), models = Promise.all(mdl.map(k => gl.loadAsync('mdl/' + k + '.glb').then(g => { G[k] = g.scene; g.scene.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.geometry.userData.keep = true; } }); onStep(++n / all); })));
   await Promise.all(names.map(f => new THREE.TextureLoader().loadAsync('tex/' + f).then(t => {
     const k = f.split('.')[0];
     if (SRGB.includes(k)) t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 8;
-    if (/soil|ice_n/.test(k)) t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    if (/soil|ice_n|noise|suit_b/.test(k)) t.wrapS = t.wrapT = THREE.RepeatWrapping;
     if (k === 'coast') t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping;
     if (k === 'clouds') t.wrapS = THREE.RepeatWrapping;
-    T[k] = t; onStep(++n / names.length);
+    T[k] = t; onStep(++n / all);
   })));
+  await models;
   T.glow = canvasTex(128, 128, (g, w) => {
     const r = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
     r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.18, 'rgba(255,255,255,.55)');

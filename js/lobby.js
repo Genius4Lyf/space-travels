@@ -14,7 +14,7 @@ export class Lobby {
   }
   build() {
     if (this.cr) this.cr.forEach(o => { this.scene.remove(o); freeScene(o); }); const L = this.ctx.livery, mk = (o, k, y) => { const g = new THREE.Group(); o.scale.setScalar(k); o.position.y = y; g.add(o); g.o = o; g.position.set(3, -16, -17); this.scene.add(g); return g; };
-    const r = rocket(L), sh = ship(L), ld = lander(L), a = astronaut(L); r.f1.set(0, 0); sh.fl.set(0, 0); a.walk(0, 0, 0); a.al.rotation.x = a.ar.rotation.x = 0.12; this.cr = [mk(r, 0.29, -3.9), mk(sh, 1.02, 0), mk(ld, 1, -3.4), mk(a, 3.5, -3.35)];
+    const r = rocket(L), sh = ship(L), ld = lander(L), a = astronaut(L); r.f1.set(0, 0); sh.fl.set(0, 0); a.walk(0, 0, 0); this.cr = [mk(r, 0.29, -3.9), mk(sh, 1.02, 0), mk(ld, 0.98, -3.3), mk(a, 3.5, -3.35)];
     if (this.fly) { this.scene.remove(this.fly); freeScene(this.fly); } this.fly = ship(L); this.fly.position.set(8, 3, -24); this.scene.add(this.fly);
   }
   set(mode, o = {}) { this.mode = mode; Object.assign(this, o); }
@@ -26,7 +26,7 @@ export class Lobby {
     mv(this.earth, pose[0]); this.earth.rotation.x += ((m === 'title' ? -0.3 : 0.35) - this.earth.rotation.x) * k; this.want.copy(pose[1]).normalize(); this.sun.lerp(this.want, k).normalize();
     const show = m === 'world' || m === 'career'; WORLD.forEach((n, i) => { const on = show && n === this.world, side = i < WORLD.indexOf(this.world) ? -1 : 1; mv(this.w[n], on ? (tall ? V(0, 430, -3300) : V(430 * A, m === 'career' ? 40 : -60, m === 'career' ? -2700 : -2850)) : V(side * 5200, -300, -3600)); this.w[n].visible = Math.abs(this.w[n].position.x) < 4600; });
     this.cr.forEach((o, i) => { const on = m === 'hangar' && i === this.craft; mv(o, on ? (tall ? V(0, 5.4, -25) : V(2.1 * A, -0.1, -15)) : V(tall ? 0 : 2.1 * A, i < this.craft ? 15 : -17, -17), on ? k : Math.min(1, k * 1.6)); o.visible = Math.abs(o.position.y) < 12; });
-    const f = this.fly, flyOn = m === 'home' || m === 'friends'; mv(f, flyOn ? (tall ? V(1.5, 5.6, -30) : V(2.5 * A, 2.3, -22)) : m === 'title' ? V(-90, 9, -120) : V(20, 7, -30)); f.visible = m !== 'hangar';
+    const f = this.fly, flyOn = m === 'home' || m === 'friends'; mv(f, flyOn ? (tall ? V(1.5, 5.6, -30) : V(2.5 * A, 2.3, -22)) : m === 'title' ? V(-90, 9, -120) : V(38, 9, -30)); f.visible = m !== 'hangar';
     this.dl.position.copy(this.sun).multiplyScalar(50); this.rim.intensity = damp(this.rim.intensity, m === 'hangar' ? 2.4 : 0.5, 3, 0.03);
   }
   update(dt) {

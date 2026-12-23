@@ -22,8 +22,13 @@ It is a static site. On Vercel, import this repository, choose the "Other" frame
 | --- | --- | --- | --- |
 | Steer, walk | Arrows or WASD | Left thumb | Left stick |
 | Main action | Space | Right button | A or right trigger |
+| Change camera during launch | C | View button | |
 | Look around on the surface | Drag the mouse | Drag the right side | Right stick |
 | Pause | Esc or P | Pause button | Start |
+
+## The launch
+
+You run it: fill the tanks, set the heading, pick a gap in the wind, close out the vehicle, poll the stations, then light the engines and release the clamps. On the way up, the sky is computed from real sunlight scattering over a true-scale Earth. The temperature and air readings follow the U.S. Standard Atmosphere (1976). A short quiz after the flight covers the layers you passed.
 
 ## Files
 
@@ -34,12 +39,19 @@ It is a static site. On Vercel, import this repository, choose the "Other" frame
 | `js/lobby.js` | The 3D scene behind the menus |
 | `js/core.js` | Renderer, film look, input, sound and music |
 | `js/models.js` | Planets, stars, spacecraft, astronaut |
+| `js/prep.js` | Launch preparation, countdown and ignition |
+| `js/sky.js` | The atmosphere, the Earth below it, and the layer facts |
 | `js/launch.js`, `cruise.js`, `landing.js`, `eva.js` | The four stages |
 | `js/surface.js` | Terrain, sky and weather on each world |
 | `tex/` | Textures |
+| `mdl/` | 3D models |
 
 Player progress is saved in the browser with `localStorage`. There are no accounts or online leaderboard yet.
 
 ## Credits
 
-Earth and Moon imagery comes from NASA. The game is not made or endorsed by NASA.
+- The Saturn V, launch tower, assembly building, Apollo spacecraft, Lunar Module, Z-2 suit and space station are adapted from [NASA 3D Resources](https://github.com/nasa/NASA-3D-Resources), which NASA describes as free and without copyright. The Mars, Jupiter and Europa maps come from the same collection.
+- Earth by day and night: NASA Blue Marble and Black Marble.
+- Earth clouds and elevation: from [webgl-earth](https://github.com/turban/webgl-earth).
+
+The game is not made or endorsed by NASA.
