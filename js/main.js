@@ -9,7 +9,8 @@ import { Cruise } from './cruise.js';
 import { Landing } from './landing.js';
 import { Eva } from './eva.js';
 
-const SHARE_URL = 'https://claude.ai/artifact/D4T7mkguvQr7b8CoEeKF7H';
+// On your own site the challenge links to that site; inside Claude it links to the artifact.
+const SHARE_URL = window.self === window.top ? location.origin + location.pathname : 'https://claude.ai/artifact/D4T7mkguvQr7b8CoEeKF7H';
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])), fmt = n => Math.round(n).toLocaleString('en');
 const DEST = ['moon', 'mars', 'europa', 'titan'], WX = ['clear', 'crosswind', 'storm', 'night'], WXN = { clear: 'Clear sky', crosswind: 'Strong crosswind', storm: 'Thunderstorm', night: 'Night launch' };
 const SURF = { moon: ['quiet surface', 'meteor shower'], mars: ['light dust', 'dust storm'], europa: ['quiet ice', 'erupting geysers'], titan: ['steady wind', 'methane gale'] };
