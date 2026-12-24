@@ -27,6 +27,12 @@ Without `DATABASE_URL` the game still runs, as a guest. `npm test` checks the wh
 
 Scores are checked with a flight ticket, a minimum flight time and score limits. The game runs in the player's browser, so a skilled cheat could still fake a score.
 
+## Flags and the landing photo
+
+The game suggests a flag from the visitor's country (`api/where.js` reads the country Vercel adds to each request; nothing is stored). Players can change it in Settings or just before the moonwalk. Their flag flies on every world and on the suit, and each finished mission makes a 1080 by 1350 photo to save or share.
+
+Flag images are public domain, from [svg-country-flags](https://github.com/hampusborgos/country-flags), with four newer designs from [flag-icons](https://github.com/lipis/flag-icons) (MIT). Country names come from the browser.
+
 ## Controls
 
 | Action | Keyboard | Touch | Gamepad |
@@ -56,6 +62,7 @@ You run it: fill the tanks, set the heading, pick a gap in the wind, close out t
 | `js/surface.js` | Terrain, sky and weather on each world |
 | `js/cloud.js`, `save.js` | Signing in, cloud saves and the shape of a save |
 | `api/` | The server: accounts, saves, flights, leaderboards |
+| `js/flags.js`, `flags/` | The player's country, its flag on the pole and suit |
 | `tex/` | Textures |
 | `mdl/` | 3D models: GLB files stored as base64 inside JSON, so any static host serves them |
 

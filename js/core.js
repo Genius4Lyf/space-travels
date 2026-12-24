@@ -62,8 +62,9 @@ export class Gfx {
     this.resize();
     addEventListener('resize', () => this.resize());
   }
-  resize() {
-    this.w = Math.max(1, innerWidth); this.h = Math.max(1, innerHeight);
+  resize() { this.size(Math.max(1, innerWidth), Math.max(1, innerHeight)); }
+  size(w, h) {
+    this.w = w; this.h = h;
     this.renderer.setPixelRatio(this.dpr); this.renderer.setSize(this.w, this.h, false);
     this.composer.setPixelRatio(this.dpr); this.composer.setSize(this.w, this.h);
   }
@@ -96,6 +97,14 @@ export class Gfx {
       this.slow = 0;
       if (this.dpr > 0.75) { this.dpr = Math.max(0.7, this.dpr * 0.8); this.resize(); } else this.bloomOn = false;
     }
+    this.draw(scene, cam, dt);
+  }
+  // Take a picture of any size, whatever the screen or the quality setting, and return it as a canvas.
+  snap(scene, cam, w, h, setup) {
+    const b = this.bloomOn, d = this.dpr, sh = this.shakeAmt, c = Object.assign(document.createElement('canvas'), { width: w, height: h }); this.bloomOn = true; this.shakeAmt = 0; this.dpr = 1; this.size(w, h); setup(); this.draw(scene, cam, 1); c.getContext('2d').drawImage(this.renderer.domElement, 0, 0, w, h);
+    this.bloomOn = b; this.dpr = d; this.shakeAmt = sh; this.resize(); return c;
+  }
+  draw(scene, cam, dt) {
     let ox = 0, oy = 0;
     if (this.shakeAmt > 0.001) {
       ox = (Math.random() - 0.5) * this.shakeAmt; oy = (Math.random() - 0.5) * this.shakeAmt;
