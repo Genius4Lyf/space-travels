@@ -2,19 +2,30 @@
 
 A cinematic 3D space flight game for phones and computers, built with three.js. Launch through the weather, cross deep space, land by hand, then walk on the Moon, Mars, Europa or Titan.
 
-## Play it locally
+## Run it on your computer
 
-The game is plain HTML and JavaScript modules. There is no build step, but it must be served over HTTP:
+The game itself needs no build step. Accounts and leaderboards need a Postgres database.
 
 ```sh
-npx serve .
+npm install
+DATABASE_URL=postgres://localhost/downrange npm run dev
 ```
 
-Then open the address it prints.
+Without `DATABASE_URL` the game still runs, as a guest. `npm test` checks the whole API; it wipes the database it is given, so it only accepts a local one.
 
-## Deploy
+## Accounts, saves and leaderboards
 
-It is a static site. On Vercel, import this repository, choose the "Other" framework preset and leave the build command empty.
+- Players sign in with an email and a password. Guests can play everything, and their progress moves into the account when they join.
+- Progress follows the player to every device. Finished missions go on the daily and all-time leaderboards under the pilot name only.
+- Passwords and secret answers are stored as salted scrypt hashes, so nobody can read them, not even the owner.
+- A forgotten password is reset with the secret question. If a player cannot answer it, the owner opens `/admin.html`, enters the owner key and the player's email, and sends them the one-time code it gives.
+
+| Setting in Vercel | What it is for |
+| --- | --- |
+| `DATABASE_URL` | Added for you when a Neon Postgres database is connected to the project. Tables create themselves. |
+| `ADMIN_KEY` | A long secret of your own, at least 12 characters. It unlocks `/admin.html`. |
+
+Scores are checked with a flight ticket, a minimum flight time and score limits. The game runs in the player's browser, so a skilled cheat could still fake a score.
 
 ## Controls
 
@@ -43,10 +54,10 @@ You run it: fill the tanks, set the heading, pick a gap in the wind, close out t
 | `js/sky.js` | The atmosphere, the Earth below it, and the layer facts |
 | `js/launch.js`, `cruise.js`, `landing.js`, `eva.js` | The four stages |
 | `js/surface.js` | Terrain, sky and weather on each world |
+| `js/cloud.js`, `save.js` | Signing in, cloud saves and the shape of a save |
+| `api/` | The server: accounts, saves, flights, leaderboards |
 | `tex/` | Textures |
 | `mdl/` | 3D models: GLB files stored as base64 inside JSON, so any static host serves them |
-
-Player progress is saved in the browser with `localStorage`. There are no accounts or online leaderboard yet.
 
 ## Credits
 
