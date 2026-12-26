@@ -33,6 +33,18 @@ The game suggests a flag from the visitor's country (`api/where.js` reads the co
 
 Flag images are public domain, from [svg-country-flags](https://github.com/hampusborgos/country-flags), with four newer designs from [flag-icons](https://github.com/lipis/flag-icons) (MIT). Country names come from the browser.
 
+## Flags on the Moon
+
+Every pilot who finishes a Moon mission leaves a flag with their name between the lander and the Earth in the sky. Everyone else sees it on their own moonwalk, or from **Flags on the Moon** in the menu, which is a free walk with no clock.
+
+- Shared flags carry the pilot name of a signed-in player. A guest can type a name, but their flag stays on their device until they join.
+- A flag is planted by the server when it counts a finished flight, so nobody can add one without flying. Each pilot has one flag. Landing again raises it afresh.
+- A walk shows up to 24: the very first, the newest, and a changing handful of older ones.
+- Names are 3 to 16 letters or numbers, with a basic filter for rude words and phone numbers (`api/_lib/names.js`). If one slips through, take its flag down in `/admin.html`.
+- The table is added to the database by itself the first time the live game runs this version. Vercel preview copies never touch it and show flags named "Sample" instead.
+
+Where the game goes next is in [ADVENTURE.md](ADVENTURE.md).
+
 ## Controls
 
 | Action | Keyboard | Touch | Gamepad |
@@ -61,7 +73,8 @@ You run it: fill the tanks, set the heading, pick a gap in the wind, close out t
 | `js/launch.js`, `cruise.js`, `landing.js`, `eva.js` | The four stages |
 | `js/surface.js` | Terrain, sky and weather on each world |
 | `js/cloud.js`, `save.js` | Signing in, cloud saves and the shape of a save |
-| `api/` | The server: accounts, saves, flights, leaderboards |
+| `api/` | The server: accounts, saves, flights, leaderboards, Moon flags |
+| `js/field.js`, `api/flags.js` | Other pilots' flags on the Moon |
 | `js/flags.js`, `flags/` | The player's country, its flag on the pole and suit |
 | `tex/` | Textures |
 | `mdl/` | 3D models: GLB files stored as base64 inside JSON, so any static host serves them |

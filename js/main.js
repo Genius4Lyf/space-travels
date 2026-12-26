@@ -5,13 +5,14 @@ import { WORLDS } from './surface.js';
 import { LAYERS } from './sky.js';
 import { Lobby } from './lobby.js';
 import { Cloud } from './cloud.js';
-import { clean } from './save.js';
+import { clean, NAME, tidyName } from './save.js';
 import { QUESTIONS, HELP_EMAIL } from './questions.js';
 import { Launch } from './launch.js';
 import { Cruise } from './cruise.js';
 import { Landing } from './landing.js';
 import { Eva } from './eva.js';
 import { Flag, LIST, flagName, flagUrl, emoji, guess } from './flags.js';
+import { when } from './field.js';
 
 // On your own site the challenge links to that site; inside Claude it links to the artifact.
 const SHARE_URL = window.self === window.top ? location.origin + location.pathname : 'https://claude.ai/artifact/D4T7mkguvQr7b8CoEeKF7H';
@@ -25,6 +26,8 @@ const STAGES = [
   { n: 'Landing', C: Landing, t: m => `Gravity here is ${WORLDS[m.dest].g} m/s². Conditions: ${SURF[m.dest][+m.hard]}. Touch down on the lit pad slower than 3 m/s.`, c: [['stick', 'Drift towards the pad'], ['act', 'Hold for engine']] },
   { n: 'Surface', C: Eva, t: m => `Walk on ${m.destName}. Find five samples and plant your flag before the oxygen runs out.`, c: [['stick', 'Walk and turn'], ['act', 'Hold to jump and fly'], ['drag', 'Look around']] }
 ];
+// A walk among the flags pilots have left. No clock, no samples, and always the same quiet place.
+const VISIT = mk({ kind: 'visit', name: 'Flags on the Moon', dest: 'moon', wx: 'clear', hard: false, diff: 1, seed: 1969 });
 function mk(m) { m.destName = WORLDS[m.dest].name; return m; }
 
 /* ---------- save ---------- */
@@ -86,7 +89,7 @@ async function swap(make, tip) { const f = $('fade'); if (tip) { const t = TIPS[
 const SCR = ['title', 'menu', 'page', 'hud', 'card'];
 const show = id => { for (const k of SCR) $(k).hidden = k !== id; $('look').hidden = !(id === 'hud' && run?.i === 3); input.on = id === 'hud'; if (id === 'title' || id === 'hud') { document.activeElement?.blur?.(); return; } if (touch) return; const f = id === 'menu' ? document.querySelector('#items .on') : $(id).querySelector('.go:not(:disabled)') || $(id).querySelector('#body button:not(:disabled)'); f?.focus({ preventScroll: true }); };
 function card(h) { const c = $('cardIn'); c.className = ''; void c.offsetWidth; c.innerHTML = h; c.className = 'in'; show('card'); $('card').scrollTop = 0; }
-const route = () => `<div class="route">${STAGES.map((s, i) => `<span class="${i < run.i ? 'ok' : i === run.i ? 'on' : ''}">${s.n}</span>`).join('')}</div>`;
+const route = () => run.visit ? '' : `<div class="route">${STAGES.map((s, i) => `<span class="${i < run.i ? 'ok' : i === run.i ? 'on' : ''}">${s.n}</span>`).join('')}</div>`;
 const ctl = c => `<div class="ctl">${c.map(([k, t]) => `<div><kbd>${k === 'stick' ? (touch ? 'Left thumb' : 'Arrows or WASD') : k === 'act' ? (touch ? 'Right button' : 'Space') : k === 'view' ? (touch ? 'View button' : 'C') : touch ? 'Drag right side' : 'Drag mouse'}</kbd><span>${t}</span></div>`).join('')}</div>`;
 
 /* ---------- your flag ---------- */
@@ -96,12 +99,29 @@ let guessed = 'zz'; const flagNow = () => S.flag || guessed, syncFlag = () => { 
 const pic = c => c === 'zz' ? 'icon.svg' : flagUrl(c), picker = () => `<label class="fp"><img src="${pic(flagNow())}" alt=""><select id="fs" aria-label="Your flag"><option value="zz">Downrange flag</option>${LIST.map(([c, n]) => `<option value="${c}">${esc(n)}</option>`).join('')}</select></label>`;
 function wirePicker() { const e = $('fs'); if (!e) return; e.value = flagNow(); e.onchange = () => { S.flag = e.value; save(); syncFlag(); snd.pick(); }; }
 
+// The name that goes on it. Signed in, it is the pilot name. A guest can type one, and it stays on this device until they join.
+const who = () => cloud.user?.name || S.name;
+const namer = () => cloud.user ? `<p class="lead">Your pilot name goes on it: <b class="won">${esc(cloud.user.name)}</b></p>` : `<div class="fm"><label for="fn">Your name, to leave on the Moon</label><input id="fn" type="text" maxlength="16" autocomplete="nickname" spellcheck="false" placeholder="3 to 16 letters or numbers" value="${esc(S.name)}"><p class="lead er" id="fe" role="alert"></p></div>`;
+function readName() { const e = $('fn'); if (!e) return true; const n = tidyName(e.value); if (n && !NAME.test(n)) { $('fe').textContent = 'Use 3 to 16 letters, numbers, spaces, - or _.'; e.focus(); snd.bad(); return false; } if (n !== S.name) { S.name = n; save(); } return true; }
+// Real flags from the game's server, with the player's own first. Without a server, only their own.
+async function moonFlags(fresh) {
+  const d = await cloud.flags(fresh), own = cloud.user && d && !d.sample ? d.me : S.moon.n ? { name: who() || 'Your flag', country: flagNow(), n: S.moon.n, at: S.moon.at } : null;
+  return { live: !!d && !d.sample, sample: !!d?.sample, total: d ? d.total : own ? 1 : 0, own, flags: [...(own ? [{ ...own, me: true }] : []), ...(d?.flags || []).map(f => ({ ...f, sample: !!d.sample }))] };
+}
+async function moonInfo() {
+  const d = await moonFlags(), e = $('mf'); if (!e) return; const o = d.flags.filter(f => !f.me).sort((a, b) => a.at < b.at ? 1 : -1)[0], row = (a, b) => `<div><span>${a}</span><b>${b}</b></div>`;
+  e.innerHTML = (d.sample ? row('Preview copy', 'Sample flags only') : d.live ? row('Flags standing', fmt(d.total)) : row('Other pilots', 'Shown when online')) + (o && !d.sample ? row('Newest', `${esc(o.name)}, ${when(o.at)}`) : '') + row('Yours', d.own ? `Planted ${when(d.own.at)}` : 'Finish a Moon mission');
+}
+
 /* ---------- flight ---------- */
 function fly(m) { if (busy) return; snd.start(); run = { m, i: 0, sc: [], st: [], tries: 0, won: [] }; cloud.start(run); brief(); }
+// `skip` starts a training moonwalk on the surface. Only a preview copy offers it, so the owner can try planting a flag without flying there.
+function visit(skip) { if (busy) return; snd.start(); run = { m: skip ? CAREER[0] : VISIT, i: 3, sc: skip ? [100, 100, 100] : [], st: skip ? [1, 1, 1] : [], tries: 0, won: [], visit: !skip }; brief(); }
 async function brief() {
   if (busy) return; busy = true; state = 'swap'; ctx.retry = run.i === 0 && run.tries > 0; document.querySelectorAll('#cardIn button,#items button').forEach(b => { b.disabled = true; }); const s = STAGES[run.i], m = run.m; snd.quiet(); snd.mood(0.25); hud.reset(); await swap(() => new s.C(ctx, m, up(), over), true); state = 'brief'; busy = false;
-  card(`${route()}<h2>${s.n}</h2><p class="lead">${s.t(m)}</p>${m.kind === 'challenge' ? `<p class="lead won">Score to beat: <b class="num">${fmt(m.target)}</b></p>` : ''}${run.i === 3 ? `<h3 class="fh">You will plant this flag</h3>${picker()}` : ''}${ctl(s.c)}<div class="cta"><button class="btn go" id="cGo" type="button">${run.i === 0 ? 'Go to the pad' : 'Begin'}</button><button class="btn" id="cQuit" type="button">Leave mission</button></div>`);
-  wirePicker(); $('cGo').onclick = () => { snd.start(); snd.pick(); input.clear(); view.t0 = 0; state = 'play'; hud.cine(true); show('hud'); hud.chapter([m.name, 'Deep space', WORLDS[m.dest].short, 'First steps'][run.i], [`${WXN[m.wx]} at the launch pad`, `Bound for ${m.destName}`, `${SURF[m.dest][+m.hard][0].toUpperCase() + SURF[m.dest][+m.hard].slice(1)}`, `${WORLDS[m.dest].g} m/s² of gravity`][run.i]); }; $('cQuit').onclick = home;
+  card(`${route()}<h2>${run.visit ? m.name : s.n}</h2><p class="lead">${run.visit ? 'Walk among the flags other pilots have left and read their names. Take as long as you like.' : s.t(m)}</p>${m.kind === 'challenge' ? `<p class="lead won">Score to beat: <b class="num">${fmt(m.target)}</b></p>` : ''}${run.i === 3 && !run.visit ? `<h3 class="fh">You will plant this flag</h3>${picker()}${m.dest === 'moon' ? namer() : ''}` : ''}${ctl(s.c)}<div class="cta"><button class="btn go" id="cGo" type="button">${run.visit ? 'Step outside' : run.i === 0 ? 'Go to the pad' : 'Begin'}</button><button class="btn" id="cQuit" type="button">${run.visit ? 'Main menu' : 'Leave mission'}</button></div>${run.visit && cloud.fl?.d.sample && !cloud.user ? '<button class="lnk" id="cSkip" type="button">Preview copy: skip to a moonwalk and plant a flag</button>' : ''}`);
+  if ($('cSkip')) $('cSkip').onclick = () => visit(true); if ($('fn')) $('fn').onkeydown = e => { if (e.key === 'Enter') $('cGo').click(); };
+  wirePicker(); $('cGo').onclick = () => { if (!readName()) return; snd.start(); snd.pick(); input.clear(); view.t0 = 0; state = 'play'; hud.cine(true); show('hud'); hud.chapter(run.visit ? 'The Moon' : [m.name, 'Deep space', WORLDS[m.dest].short, 'First steps'][run.i], [`${WXN[m.wx]} at the launch pad`, `Bound for ${m.destName}`, `${SURF[m.dest][+m.hard][0].toUpperCase() + SURF[m.dest][+m.hard].slice(1)}`, `${WORLDS[m.dest].g} m/s² of gravity`][run.i]); }; $('cQuit').onclick = home;
 }
 function over(r) {
   if (state !== 'play') return; state = 'result'; snd.quiet(); snd.mood(0.3); hud.reset(); const s = STAGES[run.i];
@@ -123,19 +143,20 @@ function report() {
   if (m.kind === 'career') { S.career[m.idx] = Math.max(S.career[m.idx] || 0, n); const nx = CAREER[m.idx + 1]; note = nx ? `Next in your career: ${nx.name}, ${WORLDS[nx.dest].short}.` : 'That was the last career mission. You have walked on four worlds.'; }
   if (m.kind === 'daily') { markDaily(m, tot); const u = LIVERIES.find(l => l.need && l.need === S.streak && l.need > b0); note = u ? `${S.streak} day streak. New ship colours unlocked: ${u.name}.` : had ? `Your best today is ${fmt(S.daily[m.key])}.` : `Day ${S.streak} of your streak. A new mission arrives at midnight.`; }
   if (m.kind === 'challenge') note = tot > m.target ? `You beat your friend by ${fmt(tot - m.target)} points. Send it back!` : `${fmt(m.target - tot + 1)} more points and you win. Fly it again?`;
+  if (m.dest === 'moon') { S.moon = { n: S.moon.n + 1, at: dk(new Date()) }; run.flag = { world: 'moon', country: flagNow() }; }
   save(); const txt = shareText(m, tot, run.st); state = 'report';
   card(`<h2 class="res">${m.kind === 'challenge' ? (tot > m.target ? 'Challenge won' : 'So close') : 'Mission complete'}</h2><div class="score num" id="roll">0</div>${starsH(n, 1)}<p class="lead">${note}</p><p class="lead won num" id="cl" role="status"></p><button class="shot" id="cPhoto" type="button"><img id="cThumb" alt=""><span><b>${esc(flagName(flagNow()))} on ${WORLDS[m.dest].name}</b>Save or share your photo</span></button><div class="xp"><div><b>${upd ? (r1.name !== r0.name ? `Promoted to ${r1.name}, level ${r1.lv}` : `Level up: ${r1.name}, level ${r1.lv}`) : `${r1.name}, level ${r1.lv}`}</b><span class="num dim">+${fmt(earn)} science points</span></div><i><u id="xpb" style="width:${upd ? 0 : r0.p * 100}%"></u></i></div><div class="rows num">${STAGES.map((s, i) => `<div><span>${s.n}</span><b>${fmt(run.sc[i])}</b></div>`).join('')}</div><pre id="shareT" hidden></pre><div class="cta"><button class="btn go" id="cShare" type="button">Copy challenge</button><button class="btn" id="cAgain" type="button">Fly again</button><button class="btn" id="cQuit" type="button">Main menu</button></div>`);
   roll($('roll'), tot); requestAnimationFrame(() => requestAnimationFrame(() => { const e = $('xpb'); if (e) e.style.width = r1.p * 100 + '%'; })); if (upd) setTimeout(() => { snd.good(8); snd.good(4); }, 1300); $('shareT').textContent = txt; const shot = snapshot(m, tot); $('cPhoto').onclick = () => { snd.pick(); showPhoto(shot, txt, m); }; shot.then(p => { const e = $('cThumb'); if (!e) return; if (p) e.src = p.url; else $('cPhoto').remove(); }); $('cShare').onclick = e => copy(txt, e.currentTarget); $('cAgain').onclick = () => fly(m); $('cQuit').onclick = home; const done = run; cloud.finish(run).then(r => {
-    const e = $('cl'); if (!r || !e || run !== done) return; if (r.guest) { e.innerHTML = '<button class="btn" id="cJoin" type="button">Sign in to post this score</button>'; $('cJoin').onclick = async () => { await home(); open('account'); }; return; }
-    e.textContent = r.waiting ? 'No connection. Your score will be sent next time you are online.' : !r.ok ? 'This flight did not count on the leaderboard.' : r.daily ? `Rank ${fmt(r.daily.rank)} of ${fmt(r.daily.pilots)} today.` : `${fmt(r.points)} leaderboard points in total.`; });
+    const e = $('cl'); if (!r || !e || run !== done) return; if (r.guest) { e.innerHTML = `<button class="btn" id="cJoin" type="button">${run.flag ? 'Sign in to post your score and flag' : 'Sign in to post this score'}</button>`; $('cJoin').onclick = async () => { await home(); open('account'); }; return; }
+    e.textContent = r.waiting ? 'No connection. Your score will be sent next time you are online.' : !r.ok ? 'This flight did not count on the leaderboard.' : r.daily ? `Rank ${fmt(r.daily.rank)} of ${fmt(r.daily.pilots)} today.` : `${fmt(r.points)} leaderboard points in total.`; if (r.flag) e.textContent += r.flag.total > 1 ? ` Your flag stands on the Moon with ${fmt(r.flag.total - 1)} other${r.flag.total > 2 ? 's' : ''}.` : ' Yours is the first flag on the Moon.'; });
 }
 /* ---------- the photo: your flag, your astronaut, another world ---------- */
 let shotUrl = '';
 async function snapshot(m, tot) {
-  const v = view, who = cloud.user?.name; if (!v?.pose) return null; await syncFlag(); if (v !== view) return null; try { await Promise.all([document.fonts.load('600 80px "Saira Condensed"'), document.fonts.load('500 30px Saira')]); } catch {}
+  const v = view, name = who(); if (!v?.pose) return null; await syncFlag(); if (v !== view) return null; try { await Promise.all([document.fonts.load('600 80px "Saira Condensed"'), document.fonts.load('500 30px Saira')]); } catch {}
   if (v !== view) return null; const W = 1080, H = 1350, c = ctx.gfx.snap(v.scene, v.camera, W, H, () => v.pose({ fov: 30, asp: W / H, d: 8.4, x: 0.8, y: 0.02, sky: [-0.4, 0.7] })); standBy(); const g = c.getContext('2d'), l = g.createLinearGradient(0, H * 0.7, 0, H); l.addColorStop(0, '#03040600'); l.addColorStop(0.55, '#030406b0'); l.addColorStop(1, '#030406e6'); g.fillStyle = l; g.fillRect(0, H * 0.7, W, H * 0.3);
   const t = `${flagName(flagNow())} on ${WORLDS[m.dest].name}`; let z = 104; do { z -= 4; g.font = `600 ${z}px "Saira Condensed","Arial Narrow",sans-serif`; } while (g.measureText(t).width > W - 128 && z > 44); g.fillStyle = '#fff'; g.textBaseline = 'alphabetic'; g.fillText(t, 64, H - 150);
-  g.font = '500 32px Saira,"Segoe UI",sans-serif'; g.fillText([who, new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }), `${fmt(tot)} points`].filter(Boolean).join('   '), 66, H - 98);
+  g.font = '500 32px Saira,"Segoe UI",sans-serif'; g.fillText([name, new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }), `${fmt(tot)} points`].filter(Boolean).join('   '), 66, H - 98);
   g.font = '600 24px Saira,"Segoe UI",sans-serif'; const wm = [...'DOWNRANGE'].reduce((x, k) => { g.fillText(k, x, H - 46); return x + g.measureText(k).width + 7; }, 66); g.font = '500 24px Saira,"Segoe UI",sans-serif'; g.fillStyle = '#b9c3cd'; if (location.protocol === 'https:' && window.self === window.top) g.fillText(location.host, wm + 14, H - 46); const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.92)); if (!blob) return null; URL.revokeObjectURL(shotUrl); shotUrl = URL.createObjectURL(blob); return { url: shotUrl, file: new File([blob], `downrange-${flagName(flagNow())}-${m.dest}.jpg`.toLowerCase().replace(/[^a-z0-9.]+/g, '-'), { type: 'image/jpeg' }) };
 }
 // The same pose behind the report, framed for this screen
@@ -158,6 +179,7 @@ const ITEMS = () => { const d = daily(), dd = d.key in S.daily, nx = nextC(), st
   { k: 'hangar', n: 'Hangar', v: ['hangar', { craft: 1 }], i: () => `<h2>Hangar</h2><p class="dim">Inspect your fleet, fit upgrades and choose its colours.</p>`, go: () => open('hangar') },
   { k: 'friends', n: 'Challenge friends', v: ['friends'], i: () => `<h2>Challenge</h2><p class="dim">Send a ten character code. Your friend flies the same mission and tries to beat your score.</p>`, go: () => open('friends') },
   ...(cloud.on ? [{ k: 'board', n: 'Leaderboard', v: ['log'], i: () => `<h2>Leaderboard</h2><p class="dim">The best pilots on today's mission, and the best of all time.</p>${cloud.user ? `<div class="kv num"><div><span>Your points</span><b>${fmt(cloud.user.points)}</b></div></div>` : ''}`, go: () => open('board') }] : []),
+  { k: 'flags', n: 'Flags on the Moon', v: ['world', { world: 'moon' }], i: () => { setTimeout(moonInfo); return `<h2>Flags on the Moon</h2><p class="dim">Every pilot who finishes a Moon mission leaves a flag with their name. Go and see who was there.</p><div class="kv num" id="mf"><div><span>Looking</span><b></b></div></div>`; }, go: () => visit() },
   { k: 'log', n: 'Logbook', v: ['log'], i: () => `<h2>Today's orders</h2><p class="dim">Three tasks a day, 150 science points each.</p>${ordH()}`, go: () => open('log') },
   { k: 'settings', n: 'Settings', v: ['settings'], i: () => '<h2>Settings</h2><p class="dim">Picture, sound and controls.</p>', go: () => open('settings') }]; if (!S.flights || dd) [a[0], a[1]] = [a[1], a[0]]; return a; };
 let items = [], sel = 0;
@@ -181,7 +203,7 @@ const PAGES = {
     const F = (id, l, t, ac, x = '') => `<label for="${id}">${l}</label><div class="pw"><input id="${id}" name="${id}" type="${t}" autocomplete="${ac}" ${x} required>${t === 'password' ? `<button class="ic" type="button" data-eye="${id}">Show</button>` : ''}</div>`, mail = v => F('aMail', 'Email', 'email', v, 'inputmode="email" autocapitalize="none" spellcheck="false" maxlength="200"'), frm = (h, p, f, b, x = '') => `<h2>${h}</h2><p class="lead">${p}</p><form class="fm" id="fm" novalidate>${f}<p class="lead er" id="er" role="alert"></p><button class="btn go" type="submit">${b}</button></form>${x}`, quest = `<label for="aQ">Secret question</label><select id="aQ" name="aQ">${QUESTIONS.map((q, i) => `<option value="${i}">${q}</option>`).join('')}</select>` + F('aAns', 'Your answer', 'text', 'off', 'maxlength="100" spellcheck="false"'), help = `<p class="lead" style="font-size:15px">Still stuck? Write to <a href="mailto:${HELP_EMAIL}?subject=Downrange%20password">${HELP_EMAIL}</a> from your account's email. You will get a one-time code.</p>`, tabs = `<div class="tabs"><button type="button" data-f="in" aria-pressed="${form === 'in'}">Sign in</button><button type="button" data-f="up" aria-pressed="${form === 'up'}">Create account</button></div>`;
     const V = {
       in: () => tabs + frm('Welcome back', 'Your progress, upgrades and scores follow you to any phone or computer.', mail('username') + F('aPass', 'Password', 'password', 'current-password', 'maxlength="200"'), 'Sign in', '<button class="lnk" type="button" data-f="lost">Forgot your password?</button>'),
-      up: () => tabs + frm('Join the crew', `Other players only ever see your pilot name.${S.flights ? ' The flights you have made on this device come with you.' : ''}`, F('aName', 'Pilot name', 'text', 'nickname', 'maxlength="16" spellcheck="false"') + mail('username') + F('aPass', 'Password, 8 characters or more', 'password', 'new-password', 'maxlength="200"') + quest, 'Create account', '<p class="lead" style="font-size:15px">The answer lets you back in if you forget your password. Pick one that only you know.</p>'),
+      up: () => tabs + frm('Join the crew', `Other players only ever see your pilot name.${S.flights ? ' The flights you have made on this device come with you.' : ''}`, F('aName', 'Pilot name', 'text', 'nickname', `maxlength="16" spellcheck="false" value="${esc(S.name)}"`) + mail('username') + F('aPass', 'Password, 8 characters or more', 'password', 'new-password', 'maxlength="200"') + quest, 'Create account', '<p class="lead" style="font-size:15px">The answer lets you back in if you forget your password. Pick one that only you know.</p>'),
       lost: () => frm('Forgot it?', 'Enter your email and we will ask your secret question.', mail('username'), 'Show my question', `<button class="lnk" type="button" data-f="code">I have a code</button><button class="lnk" type="button" data-f="in">Back to sign in</button>${help}`),
       answer: () => frm('Secret question', esc(ask.q), F('aAns', 'Your answer', 'text', 'off', 'maxlength="100" spellcheck="false"') + `<input type="text" autocomplete="username" value="${esc(ask.mail)}" hidden>` + F('aPass', 'New password, 8 characters or more', 'password', 'new-password', 'maxlength="200"'), 'Set new password', `<button class="lnk" type="button" data-f="lost">Use another email</button>${help}`),
       code: () => frm('Use your code', 'Enter the one-time code you were sent.', mail('username') + F('aCode', 'One-time code', 'text', 'off', 'maxlength="20" autocapitalize="characters" spellcheck="false"') + F('aPass', 'New password, 8 characters or more', 'password', 'new-password', 'maxlength="200"'), 'Set new password', '<button class="lnk" type="button" data-f="lost">Back</button>'),
@@ -209,7 +231,7 @@ function apply(k) { snd.vol(S.music, S.sfx); input.invert = S.invert; ctx.gfx.st
 let form = '', ask = null;
 function open(p) { page = p; if (p === 'account') form = cloud.user ? '' : form || (S.flights ? 'up' : 'in'); $('page').className = 'scr' + (p === 'account' ? ' small' : '') + (['settings', 'log', 'board', 'account'].includes(p) ? ' full' : ''); $('body').className = ''; PAGES[p](); void $('body').offsetWidth; $('body').className = 'in'; show('page'); $('page').scrollTop = 0; if (p === 'account' && !touch) $('body').querySelector('input')?.focus({ preventScroll: true }); }
 function back() { const p = page; page = null; form = ''; ask = null; menu(true); snd.move(); const i = items.findIndex(x => x.k === p); if (i >= 0) pick(i, true); show('menu'); if (p === 'account' && !touch) $('acct').focus({ preventScroll: true }); } $('back').onclick = back; $('acct').onclick = () => { snd.start(); snd.pick(); open('account'); };
-function pause() { if (state !== 'play') return; state = 'pause'; snd.quiet(); snd.mood(0.15); input.clear(); card(`${route()}<h2>Paused</h2>${ctl(STAGES[run.i].c)}<div class="cta"><button class="btn go" id="cGo" type="button">Resume</button><button class="btn" id="cQuit" type="button">Leave mission</button></div>`); $('cGo').onclick = () => { input.clear(); state = 'play'; show('hud'); }; $('cQuit').onclick = home; }
+function pause() { if (state !== 'play') return; state = 'pause'; snd.quiet(); snd.mood(0.15); input.clear(); card(`${route()}<h2>Paused</h2>${ctl(STAGES[run.i].c)}<div class="cta"><button class="btn go" id="cGo" type="button">Resume</button><button class="btn" id="cQuit" type="button">${run.visit ? 'Leave the Moon' : 'Leave mission'}</button></div>`); $('cGo').onclick = () => { input.clear(); state = 'play'; show('hud'); }; $('cQuit').onclick = home; }
 $('pause').onclick = pause; $('vw').onclick = () => { if (state === 'play') view.cycle?.(); }; document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 
 /* ---------- moving through menus by keyboard or gamepad ---------- */
@@ -228,7 +250,7 @@ function loop(t) { requestAnimationFrame(loop); if (window.__dr?.manual) return;
 function enter() { if (state !== 'title') return; snd.start(); snd.boom(0.5, 200); snd.pick(); home(); }
 $('title').onclick = enter; { let px = null; const p = $('page'); p.addEventListener('pointerdown', e => { if (e.target === p || e.target.id === 'body') px = e.clientX; }); addEventListener('pointermove', e => { if (px !== null && view?.lobby) { view.drag((e.clientX - px) * 0.01); px = e.clientX; } }); for (const k of ['pointerup', 'pointercancel']) addEventListener(k, () => { px = null; }); }
 async function boot(d) {
-  try { ctx = { gfx: new Gfx($('gl')), input, snd, hud, livery: LIVERIES.find(l => l.id === S.livery) || LIVERIES[0] }; } catch (e) { console.error(e); $('press').textContent = 'This game needs WebGL 2, which this browser has turned off.'; return; }
+  try { ctx = { gfx: new Gfx($('gl')), input, snd, hud, livery: LIVERIES.find(l => l.id === S.livery) || LIVERIES[0], who, flags: () => moonFlags(true) }; } catch (e) { console.error(e); $('press').textContent = 'This game needs WebGL 2, which this browser has turned off.'; return; }
   input.touch = touch; apply(); await loadTextures(p => { $('ld').firstElementChild.style.width = p * 100 + '%'; }); try { await Promise.race([document.fonts.load('700 40px "Saira Condensed"'), wait(1500)]); } catch {}
   Flag.init(ownFlag); syncFlag(); guess(cloud.here).then(c => { guessed = c; if (!S.flag) { syncFlag(); if (state === 'home' && !$('menu').hidden) bars(); } });
   window.__dr = { ctx, Flag, step, fly, CAREER, daily, encode, decode, home, enter, get view() { return view; }, get state() { return state; }, get run() { return run; }, save: () => S, manual: false }; last = performance.now(); requestAnimationFrame(loop);

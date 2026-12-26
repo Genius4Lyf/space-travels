@@ -11,6 +11,17 @@ export const LIST = Object.keys(LON).map(c => [c, flagName(c)]).sort((a, b) => a
 // Best guess before the player chooses: where they are now, then the region of their browser's language.
 export async function guess(ask) { if (ask) try { const r = await fetch('api/where', { signal: AbortSignal.timeout(4000) }); if (r.ok) { const { country: c } = await r.json(); if (c && known(c)) return c; } } catch {} try { const c = new Intl.Locale(navigator.language).region?.toLowerCase(); if (c && known(c)) return c; } catch {} return NONE; }
 
+// The folds in the cloth: still where there is no air, moving where there is wind.
+export function drape(g, t, air) {
+  const q = g.attributes.position; for (let i = 0; i < q.count; i++) { const x = q.getX(i), y = -q.getY(i); q.setZ(i, air ? Math.sin(x * 8 - t * 5 + y) * 0.085 * x + Math.sin(x * 3.4 - t * 3.1) * 0.06 * x : (Math.sin(x * 13 + 0.6 + y) * 0.034 + Math.sin(x * 5.3 + y * 1.8) * 0.05) * (0.3 + y * 0.7)); } q.needsUpdate = true; g.computeVertexNormals();
+}
+// A country's flag for somebody else's pole
+export async function flagTexture(code) {
+  let i = null; if (code !== NONE && known(code)) { i = new Image(); i.src = flagUrl(code); try { await i.decode(); } catch { i = null; } }
+  const c = document.createElement('canvas'), ratio = i ? i.naturalWidth / i.naturalHeight : 1.6; c.height = 256; c.width = Math.round(256 * ratio); const g = c.getContext('2d'); if (i) g.drawImage(i, 0, 0, c.width, c.height); else Flag.own(g, c.width, c.height);
+  const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; return { map, ratio };
+}
+
 /* ---------- one texture shared by the pole and the photo, one by every suit ---------- */
 const W = 768, H = 512; let cv, sheet, want = '';
 export const Flag = {

@@ -1,8 +1,10 @@
 // A flight starts with a ticket from the server and ends by handing it back with the four stage scores.
 // That stops scores typed in by hand, repeats, and flights that are too quick to be real.
-import { sql, tx } from './_lib/db.js';
+// A finished Moon flight also raises the player's flag there, so every flag stands for a real flight.
+import { PREVIEW, sql, tx } from './_lib/db.js';
 import { api, Fail, limit, player } from './_lib/http.js';
 import { DAY } from '../js/save.js';
+import { plant } from './flags.js';
 
 const ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/, MIN_SECONDS = Number(process.env.MIN_RUN_SECONDS ?? 150);
 export default api({
@@ -20,7 +22,8 @@ export default api({
       if (!r) throw new Fail(409, 'This flight cannot be counted. It may be already counted or too old.');
       const [u] = await q('update players set points = points + $2 where id = $1 returning points', [p.id, total]); let daily = null;
       if (r.kind === 'daily') { await q('insert into daily_scores (day, player, score) values ($1, $2, $3) on conflict (day, player) do update set score = excluded.score, at = now() where excluded.score > daily_scores.score', [r.day, p.id, total]); const [d] = await q('select m.score, (select count(*)::int + 1 from daily_scores o where o.day = m.day and (o.score, m.at) > (m.score, o.at)) as rank, (select count(*)::int from daily_scores o where o.day = m.day) as pilots from daily_scores m where m.day = $1 and m.player = $2', [r.day, p.id]); daily = d; }
-      return { points: Number(u.points), daily };
+      const flag = PREVIEW ? null : await plant(q, p.id, body.flag);
+      return { points: Number(u.points), daily, ...(flag ? { flag } : {}) };
     });
   }
 });

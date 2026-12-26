@@ -3,6 +3,8 @@ import { createHash, randomBytes, scrypt as sc, timingSafeEqual } from 'node:cry
 import { promisify } from 'node:util';
 import { configured, sql } from './db.js';
 import { QUESTIONS } from '../../js/questions.js';
+import { NAME, tidyName } from '../../js/save.js';
+import { rude } from './names.js';
 
 const scrypt = promisify(sc), COOKIE = 'dr_session', DAYS = 60;
 export class Fail extends Error { constructor(status, message) { super(message); this.status = status; } }
@@ -53,7 +55,7 @@ export async function player(req, need = true) {
 export const pub = p => ({ id: p.id, name: p.name, email: p.email, points: Number(p.points) });
 /* ---------- what people may type ---------- */
 export function okEmail(v) { const e = String(v || '').trim().toLowerCase(); if (e.length > 200 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e)) throw new Fail(400, 'Enter a valid email address.'); return e; }
-export function okName(v) { const n = String(v || '').trim().replace(/\s+/g, ' '); if (!/^[A-Za-z0-9][A-Za-z0-9 _-]{1,14}[A-Za-z0-9]$/.test(n)) throw new Fail(400, 'Pilot names use 3 to 16 letters, numbers, spaces, - or _.'); if (/^(admin|administrator|moderator|mission control|downrange|nasa|support|system)$/i.test(n)) throw new Fail(400, 'That pilot name is reserved. Try another.'); return n; }
+export function okName(v) { const n = tidyName(v); if (!NAME.test(n)) throw new Fail(400, 'Pilot names use 3 to 16 letters, numbers, spaces, - or _.'); if (/^(admin|administrator|moderator|mission control|downrange|nasa|support|system)$/i.test(n)) throw new Fail(400, 'That pilot name is reserved. Try another.'); if (/(\d[ _-]*){7}/.test(n)) throw new Fail(400, 'Everyone can see your pilot name, so leave phone numbers out of it.'); if (rude(n)) throw new Fail(400, 'Everyone can see your pilot name. Please pick a different one.'); return n; }
 export const nameKey = n => n.toLowerCase().replace(/[ _-]/g, '');
 export function okPass(v, ...not) { const p = String(v ?? ''); if (p.length < 8) throw new Fail(400, 'Use at least 8 characters for the password.'); if (p.length > 200) throw new Fail(400, 'That password is too long.'); if (/^(.)\1+$/.test(p) || /^(password|12345678|123456789|1234567890|qwertyui|qwerty123|iloveyou|11111111|password1)$/i.test(p) || not.some(x => x && p.toLowerCase() === x.toLowerCase())) throw new Fail(400, 'That password is too easy to guess.'); return p; }
 // Answers ignore capitals, spaces and punctuation, so "St. Mary's" and "st marys" both work.
