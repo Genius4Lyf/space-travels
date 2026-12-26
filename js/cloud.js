@@ -27,10 +27,10 @@ export class Cloud {
   // A ticket at the start of each flight, handed back with the scores at the end
   async start(run) { if (!this.on) return; const m = run.m, r = await this.call('POST', 'run', { kind: m.kind, day: m.key }); if (r.ok) run.ticket = r.id; }
   async finish(run) { if (!this.on || !run.ticket) return null; const q = { id: run.ticket, stages: run.sc.slice(), ...(run.flag ? { flag: run.flag } : {}) }; if (this.user) { const r = await this.call('PUT', 'run', q); if (r.ok) { this.user.points = r.points; return r; } if (r.status && r.status !== 401) return r; } later.set([...later.get(), q]); return this.user ? { waiting: true } : { guest: true }; }
-  // Everyone's flags on the Moon, kept for a minute. Null when there is no server to ask.
-  async flags(fresh) {
-    if (!this.here || this.state === 'none') return null; if (!fresh && this.fl && Date.now() - this.fl.t < 6e4 && this.fl.who === this.user?.id) return this.fl.d;
-    const r = await this.call('GET', 'flags?world=moon'); if (!r.ok || !Array.isArray(r.flags)) return null; this.fl = { t: Date.now(), who: this.user?.id, d: r }; return r;
+  // Everyone's flags on a world, kept for a minute. Null when there is no server to ask.
+  async flags(fresh, world = 'moon') {
+    if (!this.here || this.state === 'none') return null; const old = this.fl?.[world]; if (!fresh && old && Date.now() - old.t < 6e4 && old.who === this.user?.id) return old.d;
+    const r = await this.call('GET', 'flags?world=' + world); if (!r.ok || !Array.isArray(r.flags)) return null; this.preview = !!r.sample; (this.fl ||= {})[world] = { t: Date.now(), who: this.user?.id, d: r }; return r;
   }
   board(q) { return this.call('GET', 'leaderboard?' + q); }
 }

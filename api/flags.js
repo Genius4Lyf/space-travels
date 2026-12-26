@@ -3,7 +3,7 @@ import { PREVIEW, sql } from './_lib/db.js';
 import { api, Fail, player } from './_lib/http.js';
 import { rude } from './_lib/names.js';
 
-const WORLDS = ['moon'], SHOW = 24, COUNTRY = /^[a-z]{2}(-[a-z]{3})?$/;
+const WORLDS = ['moon', 'halcyon'], SHOW = 24, COUNTRY = /^[a-z]{2}(-[a-z]{3})?$/;
 const COLS = "f.player as id, p.name, f.country, f.n, to_char(f.at at time zone 'UTC', 'YYYY-MM-DD') as at", FROM = 'from world_flags f join players p on p.id = f.player where f.world = $1 and not f.hidden';
 const out = r => ({ name: r.name, country: r.country, n: r.n, at: r.at });
 
