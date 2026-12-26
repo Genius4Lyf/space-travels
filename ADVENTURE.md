@@ -1,45 +1,39 @@
-# The adventure plan
+# The adventure
 
-One journey from a launch pad on Earth to other galaxies. A mystery pulls the player forward, and other players leave their marks along the way.
+One journey from a launch pad on Earth to another galaxy. A mystery pulls the player forward, and other players leave their marks along the way.
 
-**The hook:** on the Moon, beyond the flags, something is sending a signal. It isn't from Earth, and it is counting down.
+**The hook:** on the Moon, beyond the flags, something is calling. It isn't from Earth.
 
 ## The chapters
 
-| Chapter | Where | What unfolds | Ends with | Today |
-| --- | --- | --- | --- | --- |
-| 1. Leave home | Earth to orbit | You run the launch and fly it through the sky. | Black sky, Earth below | Built |
-| 2. The flags | The Moon | You find the flags and names of pilots who came before, then plant your own. | A faint signal from past the last flag | Flags built, signal next |
-| 3. The four pieces | Moon, Mars, Europa, Titan | Each world hides one piece of a machine nobody on Earth made. Each piece plays part of a message. | The four pieces fit together into a map | Worlds built, pieces next |
-| 4. The gate | Beyond Titan | The map leads to a ring as wide as a city. It wakes when you bring the pieces. You fly through, or turn back. | The stars change | New |
-| 5. Andromeda | A world with two suns | Another galaxy, 2.5 million light years away. Somebody was here, and they left in a hurry. | You find a flag that is not yours | New |
-| 6. The far galaxies | Triangulum, then the Sombrero | Stranger rules in each: gravity that flips, a sea of glass, a night that hunts. | The counter reaches zero | New |
-| 7. The last flag | The edge of the map | Who built the gates, and what the countdown was for. | Your name on a wall that every later player reads | New |
+All six are built and can be played from **Start the adventure** in the menu. They open one after another. In a preview copy they are all open, so each can be tried by itself. The table gives the ending away.
 
-## How you reach other galaxies
+| Chapter | Where | What the player does | The surprise |
+| --- | --- | --- | --- |
+| 1. The signal | Earth to the Moon | Follow a signal past the last flag and dig up what is sending it | The Sun goes out, and the thing knows your name |
+| 2. The three towers | Mars | Wake three black towers in a storm | The hill behind them stands up and walks over |
+| 3. The song below | Under Europa's ice | Steer a small craft down through the dark and gather notes of light | An eye opens, and it is bigger than the ship |
+| 4. The mirror sea | Titan | Fly on wings through methane rain, rings and lightning | The sea lifts off the ground and becomes the ceiling |
+| 5. The gate | Beyond Titan | Play the gate's song back to it, then fly through | A ship passes the other way, and it is your own |
+| 6. The first flag | Halcyon, a world with two suns in Andromeda | Wake the trees of light to stay warm through the night | You find a flag with your own name, four thousand years old. The signal was you |
 
-Rockets are far too slow, so the gates do it. Every gate needs something from the worlds before it. That gives each landing a purpose, and it means nobody skips ahead.
+The last act is planting a new flag there. Other pilots see it, exactly as on the Moon.
 
-## What keeps players coming back
+## What could come next
 
-- **Other people:** real flags and names on the Moon now, then on every world. The first pilot to reach a world is marked on it for good.
-- **Finds:** every world hides three things to find, and one of them is hard. They fill a journal.
-- **Cliffhangers:** each chapter ends on a question that only the next one answers.
-- **The daily mission stays:** same launch, same scores, now with a chance of a rare find.
-
-## Build order
-
-1. **Flags and names on the Moon.** Done in this change.
-2. **The signal.** A place to discover beyond the flags, the first piece, and the journal. Small, and it starts the story.
-3. **Pieces on Mars, Europa and Titan,** with flags there too. The worlds exist, so this is mostly story and finds.
-4. **The gate.** A new flying stage and the biggest moment in the game.
-5. **Andromeda.** The first new world. It sets the pattern for the rest.
-6. **The far galaxies and the ending,** one at a time, so there is always something new to come back for.
-
-Steps 1 to 3 use the worlds and controls the game already has. Steps 4 to 6 need new scenery, sound and rules, so each is a bigger piece of work.
+- **Who built the gate?** Chapter 6 leaves that open, so the second part of the story starts there.
+- **More galaxies:** Triangulum, then the Sombrero, each with a rule of its own.
+- **Flags on every world,** with the first pilot to reach each one marked for good.
+- **Hidden finds and a journal,** to give a reason to go back.
 
 ## Rules for the flags
 
 - A flag means a finished flight. Players can't plant one from a menu.
 - Only the pilot name, the chosen flag and the date are shown. Never an email or a real location.
 - Made-up flags never appear beside real ones. A preview copy shows samples, and they are named "Sample".
+
+## Rules for the story
+
+- Story flights earn science points but no leaderboard points, so the daily mission stays fair.
+- A lost stage is tried again from its start, never from the start of the chapter.
+- Progress is part of the player's save and follows them to every device.

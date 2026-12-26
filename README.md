@@ -43,7 +43,9 @@ Every pilot who finishes a Moon mission leaves a flag with their name between th
 - Names are 3 to 16 letters or numbers, with a basic filter for rude words and phone numbers (`api/_lib/names.js`). If one slips through, take its flag down in `/admin.html`.
 - The table is added to the database by itself the first time the live game runs this version. Vercel preview copies never touch it and show flags named "Sample" instead.
 
-Where the game goes next is in [ADVENTURE.md](ADVENTURE.md).
+## The adventure
+
+**Start the adventure** in the menu plays a story in six chapters, from a strange signal on the Moon to a world in Andromeda, where each pilot plants a second shared flag. Chapters open in order, and a preview copy opens them all. Story flights earn science points, never leaderboard points. The plan, and what could come next, is in [ADVENTURE.md](ADVENTURE.md).
 
 ## Controls
 
@@ -72,10 +74,14 @@ You run it: fill the tanks, set the heading, pick a gap in the wind, close out t
 | `js/staging.js` | The film moment when the first stage breaks away |
 | `js/sky.js` | The atmosphere, the Earth below it, and the layer facts |
 | `js/launch.js`, `cruise.js`, `landing.js`, `eva.js` | The four stages |
+| `js/story.js` | The six chapters: their stages, words and endings |
+| `js/quests.js` | The story missions on foot: Moon, Mars and Halcyon |
+| `js/dive.js`, `glide.js`, `gate.js` | Under Europa's ice, the flight on Titan, the gate and the way through |
+| `js/wonders.js` | The strange things: pieces, walker, creature, gate, galaxy |
 | `js/surface.js` | Terrain, sky and weather on each world |
 | `js/cloud.js`, `save.js` | Signing in, cloud saves and the shape of a save |
 | `api/` | The server: accounts, saves, flights, leaderboards, Moon flags |
-| `js/field.js`, `api/flags.js` | Other pilots' flags on the Moon |
+| `js/field.js`, `api/flags.js` | Other pilots' flags on the Moon and Halcyon |
 | `js/flags.js`, `flags/` | The player's country, its flag on the pole and suit |
 | `tex/` | Textures |
 | `mdl/` | 3D models: GLB files stored as base64 inside JSON, so any static host serves them |
