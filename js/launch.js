@@ -4,6 +4,7 @@ import { T, clamp, lerp, smooth, damp, rng, glow, Puffs, Streaks, freeScene, tou
 import { stars, sunSprite, rocket, launcher, vab, station, DECK } from './models.js';
 import { Atmosphere, LAYERS, layerAt, airTemp, airShare } from './sky.js';
 import { Prep } from './prep.js';
+import { Staging } from './staging.js';
 
 // How far through the climb you are, against true height in kilometres.
 const KM = [[0, 0.05], [0.03, 0.3], [0.1, 3], [0.2, 10.5], [0.24, 12.2], [0.33, 21], [0.42, 48], [0.5, 66], [0.57, 86], [0.63, 102], [0.8, 205], [1, 408]];
@@ -74,6 +75,7 @@ export class Launch {
   update(dt) {
     const { hud, snd, input } = this.ctx, m = this.m; this.t += dt; const t = this.t;
     if (this.phase === 'prep') { this.begin(); this.prep.update(dt); hud.action(null); snd.mood(this.prep.clock ? 0.8 : 0.36); if (this.phase === 'prep') { this.thr = this.prep.thr; this.place(dt); return; } }
+    if (this.cut) { this.film(dt); return; }
     const p = this.p = clamp(this.y / this.top);
     if (this.end >= 0) {
       const inQ = p > 0.24 && p < 0.33, ease = inQ && input.a; if (!this.end) this.thr = damp(this.thr, ease ? 0.55 : 1, 5, dt); let vt = Math.min(58, 5 + t * 4.2) * (ease ? 0.72 : 1); if (this.staged === 1) vt *= 0.62; if (!this.end) { this.vy = damp(this.vy, vt, 1.6, dt); this.y += this.vy * dt; }
@@ -98,8 +100,13 @@ export class Launch {
     hud.read([['Speed', Math.round(clamp(Math.pow(p, 1.25)) * 27600 + Math.min(this.vy, 40) * 6 * (1 - p)).toLocaleString('en'), 'km/h'], ['Altitude', km < 10 ? km.toFixed(1) : Math.round(km), 'km'], ['Rings', this.got, '/ ' + this.rings.length]]); snd.mood(this.end ? 0.35 : p > 0.62 ? 0.46 : 0.55 + (p > 0.24 && p < 0.55 ? 0.35 : 0) + (this.storm ? 0.12 : 0));
     hud.bars([['Hull', this.hull / 100], ['Pressure', this.stress, this.stress > 0.5]]); hud.progress(p); hud.ladder(km, L, airTemp(km), airShare(km));
   }
-  separate() { const s1 = this.rk.s1; this.scene.attach(s1); this.sep = { o: s1, vy: this.vy * 0.55, r: (Math.random() - 0.5) * 0.3 }; this.rk.f1.visible = this.rk.f1.spark.visible = false; for (let i = 0; i < 40; i++) { const a = Math.random() * 6.28; this.smoke.emit(this.x, this.y + 14, 0, Math.cos(a) * 14, this.vy * 0.8, Math.sin(a) * 14, 2, 6, 1.3, 0.35, 1, 1, 1, 1); } }
-  dropTower() { const o = this.rk.tower; this.rk.tower = { visible: false }; this.scene.attach(o); this.twr = { o, vx: 18, vy: this.vy + 40, r: 0.4 }; this.ctx.snd.boom(0.35, 1200); }
+  // While the film plays the climb almost stops, no ring can be missed and no gust can hit.
+  film(dt) {
+    const c = this.cut; c.update(dt); const k = c.slow; this.y += this.vy * dt * 0.04; this.t -= dt; this.tilt = damp(this.tilt, 0, 6, dt); this.vx = 0; this.ctx.hud.warn(null); this.ctx.hud.action(null); this.place(dt * k); this.ctx.snd.mood(0.85);
+    if (c.over) { this.sep = c.end(); this.cut = null; this.snap = 1; this.nextGust = this.t + 1.5; this.gust = this.gustT = 0; this.ctx.hud.views(VIEWS[this.view]); }
+  }
+  separate() { if (!this.end) { this.cut = new Staging(this); this.ctx.hud.views(null); return; } const s1 = this.rk.s1; this.scene.attach(s1); this.sep = { o: s1, vy: this.vy * 0.55, r: (Math.random() - 0.5) * 0.3 }; this.rk.f1.visible = this.rk.f1.spark.visible = false; for (let i = 0; i < 40; i++) { const a = Math.random() * 6.28; this.smoke.emit(this.x, this.y + 14, 0, Math.cos(a) * 14, this.vy * 0.8, Math.sin(a) * 14, 2, 6, 1.3, 0.35, 1, 1, 1, 1); } }
+  dropTower(slow) { const o = this.rk.tower; this.rk.tower = { visible: false }; this.scene.attach(o); this.twr = { o, top: new THREE.Box3().setFromObject(o).max.y - o.position.y - 2.2, vx: slow ? 5 : 18, vy: slow ? 21 : this.vy + 40, r: slow ? 0.12 : 0.4, fire: slow ? 1.6 : 0, f: slow ? 0 : 1 }; this.ctx.snd.boom(0.35, 1200); }
   addBolt(x) { const c = new THREE.Mesh(new THREE.CylinderGeometry(7, 7, 420, 20, 1, true), new THREE.MeshBasicMaterial({ color: 0x9fc4ff, transparent: true, opacity: 0.1, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false, fog: false })); c.position.set(x, this.y + 80, 0); this.scene.add(c); this.bolts.push({ x, t: 0, c }); this.ctx.hud.warn('Lightning. Clear the column', x > this.x ? -1 : 1); this.ctx.snd.beep(1100, 0.3, 0.05, 'triangle'); }
   strike(b) {
     const g = [], y = this.y; for (let k = 0; k < 3; k++) { let px = b.x + (k ? (Math.random() - 0.5) * 10 : 0), pz = 0; for (let i = 0; i < 26; i++) { const nx = b.x + (Math.random() - 0.5) * 9, nz = (Math.random() - 0.5) * 9; g.push(px, y + 250 - i * 17, pz, nx, y + 250 - (i + 1) * 17, nz); px = nx; pz = nz; } }
@@ -110,7 +117,7 @@ export class Launch {
     const { rk, y, x, sky: S, night } = this, C = this.camera, gfx = this.ctx.gfx, asp = gfx.w / gfx.h, fly = this.phase === 'fly', prep = this.prep, p = this.p, km = this.km = this.end > 0 ? 408 : toKm(p);
     const pitch = smooth(0.3, 0.95, p) * 0.46, down = p * p * 620; if (!night) S.sunP.set(0.74, lerp(0.27, 0.62, smooth(0.2, 0.75, p)), -0.36).normalize(); S.u.sun.value.copy(S.sunP); S.u.px.value = 2 * Math.tan(C.fov * Math.PI / 360) / (gfx.h * gfx.dpr); S.set(km, down, pitch); S.u.t.value += dt; S.position.copy(C.position); const vis = night ? 0 : S.sunUp(); const above = y > this.cloudY && fly;
     rk.position.set(x, y + DECK, 0); rk.rotation.z = -this.tilt * 0.62; const first = this.staged < 2, by = y + DECK;
-    if (first) rk.f1.set(this.staged === 1 || this.end < 0 ? 0 : this.thr, dt); else rk.f2.set(this.end ? this.thr : 1, dt); const lit = this.end < 0 ? 0 : first ? (this.staged === 1 ? 0 : this.thr) : this.thr * 0.35, fade = clamp(1 - y / 1000);
+    if (first) rk.f1.set(this.staged === 1 || this.end < 0 ? 0 : this.thr, dt); else rk.f2.set(this.end ? this.thr : this.cut ? this.cut.burn : 1, dt); const lit = this.end < 0 ? 0 : first ? (this.staged === 1 ? 0 : this.thr) : this.thr * 0.35 * (this.cut ? this.cut.burn : 1), fade = clamp(1 - y / 1000);
     this.fl.position.set(x, by + (first ? -4 : 9), 2); this.fl.intensity = lit * 3000 * (0.85 + Math.random() * 0.3) * (night ? 1.5 : 1);
     rk.f1.scale.x = rk.f1.scale.z = 1 + smooth(400, 1300, y) * 2.2; rk.f2.scale.x = rk.f2.scale.z = 1.15; this.wt.value += dt; const va = this.vc.material.uniforms; va.a.value = this.end < 0 || !fly ? 0 : smooth(0.215, 0.24, p) * smooth(0.36, 0.32, p) * (0.55 + 0.45 * Math.sin(this.t * 13) * Math.sin(this.t * 7.3)) * 0.85; va.t.value = this.t % 50; this.vc.visible = va.a.value > 0.01;
     // Frost, venting oxygen and falling ice
@@ -119,7 +126,7 @@ export class Launch {
     const arm = prep ? prep.sw[0] : 0; this.armA = damp(this.armA || 0, arm || fly ? 1.9 : 0, 1.6, dt); this.tw.arm.rotation.y = this.armA;
     if (prep && prep.clock && prep.clock < 7 && !fly) for (let i = 0; i < 2; i++) { const a = Math.random() * 6.28; this.smoke.emit(Math.cos(a) * 6, 2.5 + Math.random() * 2, Math.sin(a) * 6, Math.cos(a) * 7, 1, Math.sin(a) * 7, 2, 4, 1.8, 0.24, 1, 1, 1, 1); }
     if (lit > 0.05 && this.staged !== 1) { const low = y < 60, n = low ? (fly ? 5 : 2) : 2, w = night ? 0.42 : this.storm ? 0.62 : 1; this.em = (this.em || 0) + dt * 60; while (this.em > 1) { this.em--; for (let i = 0; i < n; i++) { const a = Math.random() * 6.28; if (low) { const v = 16 + Math.random() * 34, z = i % 2 ? 1 : -1; this.smoke.emit(x + Math.cos(a) * 3, 2 + Math.random() * 2, z * (5 + Math.random() * 4), Math.cos(a) * v * 0.55, 1.5 + Math.random() * 7, z * v, 6, 9, 4 + Math.random() * 3, (fly ? 0.55 : 0.34) * lit, w * (night ? 1.3 : 1), w * (night ? 1.05 : 0.97), w * 0.93, 0.7); } else if (first && fade > 0) this.smoke.emit(x + (Math.random() - 0.5) * 2, by - 13 - i * 3, (Math.random() - 0.5) * 2, (Math.random() - 0.5) * 5 + this.gust * 0.5, -10, (Math.random() - 0.5) * 5, 3.4, 5.5, 3.4, 0.4 * fade, w, w * 0.98, w * 0.95, 0.4); } } }
-    rk.f1.spark.scale.setScalar(this.view === 2 ? 7 : 15); this.smoke.update(dt); this.fire.update(dt); if (this.sep) { const q = this.sep; q.vy -= 6 * dt; q.o.position.y += q.vy * dt; q.o.rotation.x += q.r * dt; q.o.rotation.z += q.r * 0.6 * dt; if (q.o.position.y < y - 400) q.o.visible = false; } if (this.twr) { const q = this.twr; q.vy -= 14 * dt; q.o.position.x += q.vx * dt; q.o.position.y += q.vy * dt; q.o.rotation.z -= q.r * dt; if (q.o.position.y < y - 300) q.o.visible = false; }
+    rk.f1.spark.scale.setScalar(this.view === 2 ? 7 : 15); this.smoke.update(dt); this.fire.update(dt); if (this.sep) { const q = this.sep; q.vy -= 6 * dt; q.o.position.y += q.vy * dt; q.o.rotation.x += q.r * dt; q.o.rotation.z += q.r * 0.6 * dt; if (q.o.position.y < y - 400) q.o.visible = false; } if (this.twr) { const q = this.twr; if (q.fire > 0) { q.fire -= dt; q.vy += 9 * dt; for (let i = 0; i < 3; i++) this.fire.emit(q.o.position.x + (Math.random() - 0.5), q.o.position.y + q.top - i, (Math.random() - 0.5), (Math.random() - 0.5) * 6, -20, (Math.random() - 0.5) * 6, 1.1, 2.4, 0.5, 0.8, 2.6, 1.3, 0.5, 0); } else q.vy -= 14 * dt; q.o.position.x += q.vx * dt; q.o.position.y += q.vy * dt; q.o.rotation.z -= q.r * dt; if (q.o.position.y < y - 300) q.o.visible = false; }
     this.flashT = Math.max(0, (this.flashT || 0) - dt * 4); this.bolts = this.bolts.filter(b => { b.t += dt; b.c.position.y = y + 60; b.c.material.opacity = b.t < 1.35 ? 0.05 + 0.16 * (b.t / 1.35) * (0.6 + 0.4 * Math.sin(b.t * 30)) : 0; if (b.t > 1.35 && !b.l && this.end >= 0) this.strike(b); if (b.l) b.l.material.opacity = Math.random() * clamp(1.9 - b.t); if (b.t > 2) { this.scene.remove(b.c, b.l || b.c); return false; } return true; });
     { // Meteors
       const on = km > 50 && km < 100 && !this.end ? 1 : 0, a = this.mt.geometry.attributes.position; this.mt.visible = on > 0; if (on) { this.mq.forEach((q, i) => { q.t += dt; if (q.t > 0.6) { q.t = -0.4 - Math.random() * 2.6; q.x = C.position.x + (Math.random() - 0.5) * 900; q.y = y + 80 + Math.random() * 260; q.z = -420 - Math.random() * 300; q.a = 3.6 + Math.random() * 0.9; } const u = Math.max(0, q.t) / 0.6, l = Math.sin(u * 3.14) * 70, X = (q.x || 0) + Math.cos(q.a || 4) * u * 260, Y = (q.y || -9e3) + Math.sin(q.a || 4) * u * 260; a.setXYZ(i * 2, X, Y, q.z || 0); a.setXYZ(i * 2 + 1, X - Math.cos(q.a || 4) * l, Y - Math.sin(q.a || 4) * l, q.z || 0); }); a.needsUpdate = true; } }
@@ -135,7 +142,7 @@ export class Launch {
   }
   // Every camera in the launch
   shots(dt, asp, by) {
-    const C = this.camera, g = this.ctx.gfx, { x, y } = this, tall = asp < 0.95, fly = this.phase === 'fly', w = new THREE.Vector3(), l = new THREE.Vector3(); let fov = 50, k = 5; this.win.visible = false; this.rk.visible = !(this.end < 0); C.up.set(0, 1, 0);
+    const C = this.camera, g = this.ctx.gfx, { x, y } = this, tall = asp < 0.95, fly = this.phase === 'fly', w = new THREE.Vector3(), l = new THREE.Vector3(); let fov = 50, k = 5; this.win.visible = false; this.rk.visible = !(this.end < 0); C.up.set(0, 1, 0); if (this.cut) { this.cut.camera(C, g); return; }
     if (!fly) {
       const s = this.prep ? this.prep.steps[this.prep.i]?.shot : [0.95 - (this.at || 0) * 0.03, 50, 6, 17]; const [a0, d, h, ly] = s || [0.7, 46, 6, 15], a = a0 + Math.sin(this.t * 0.12) * 0.05, D = d * (tall ? 1.55 : 1), sx = tall ? 0 : -Math.cos(a) * d * 0.2, sz = tall ? 0 : Math.sin(a) * d * 0.2; w.set(Math.sin(a) * D, h + (tall ? 2 : 0), Math.cos(a) * D); l.set(sx, ly - (tall ? d * 0.17 : 0), sz); k = 1.7; fov = 44;
       if (this.prep?.clock && this.prep.thr > 0.02) { w.set(tall ? -26 : -18, 5, tall ? 13 : 9.5); l.set(1, tall ? 6 : 8.4, tall ? 0 : 4.4); k = 2.4; fov = 52; }
@@ -148,8 +155,8 @@ export class Launch {
     }
     if (!this.cam || this.snap) { this.cam = w.clone(); this.lk = l.clone(); this.snap = 0; } const f = k > 50 ? 1 : 1 - Math.exp(-k * dt); this.cam.lerp(w, f); this.lk.lerp(l, f); C.position.copy(this.cam); C.lookAt(this.lk); g.frame(C, fov);
   }
-  get cine() { return this.phase === 'prep' ? this.t < 1.6 : this.end !== 0 || this.t < 1.2; }
+  get cine() { return this.phase === 'prep' ? this.t < 1.6 : !!this.cut || this.end !== 0 || this.t < 1.2; }
   attract(dt) { this.at = (this.at || 0) + dt; this.t += dt; this.place(dt); }
   finish() { const rr = this.got / this.rings.length, a = Math.round(rr * 1100), h = Math.round(this.hull * 3), s = Math.round(this.stageQ * 250), q = Math.round(250 * clamp(1 - this.maxQBad / 1.6)), pr = this.prepScore || 0; this.done({ ok: true, score: a + h + s + q + pr, stat: { rings: this.got, run: this.best || 0, clean: this.stageQ === 1 ? 1 : 0 }, rows: [['Launch preparation', pr], [`Rings, ${this.got} of ${this.rings.length}`, a], ['Hull left', h], ['Stage separation', s], ['Max Q handling', q]] }); }
-  dispose() { this.prep?.end(); const H = this.ctx.hud; H.white(0); H.views(null); H.guide(null); H.ladder(null); freeScene(this.scene); }
+  dispose() { this.prep?.end(); const H = this.ctx.hud; H.skip(false); H.white(0); H.views(null); H.guide(null); H.ladder(null); freeScene(this.scene); }
 }

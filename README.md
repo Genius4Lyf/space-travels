@@ -69,6 +69,7 @@ You run it: fill the tanks, set the heading, pick a gap in the wind, close out t
 | `js/core.js` | Renderer, film look, input, sound and music |
 | `js/models.js` | Planets, stars, spacecraft, astronaut |
 | `js/prep.js` | Launch preparation, countdown and ignition |
+| `js/staging.js` | The film moment when the first stage breaks away |
 | `js/sky.js` | The atmosphere, the Earth below it, and the layer facts |
 | `js/launch.js`, `cruise.js`, `landing.js`, `eva.js` | The four stages |
 | `js/surface.js` | Terrain, sky and weather on each world |

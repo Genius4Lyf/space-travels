@@ -104,6 +104,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:16px/1.5 Saira,sans-serif;b
 #time{position:absolute;left:50%;top:58%;width:min(420px,80vw);height:14px;transform:translateX(-50%);background:#000a;box-shadow:0 0 0 1px #fff}#time i{position:absolute;inset-block:0;background:var(--air)}#time u{position:absolute;inset-block:-9px;width:4px;margin-left:-2px;background:#fff}
 #comp{position:absolute;left:50%;top:40px;transform:translateX(-50%);display:grid;justify-items:center;font-size:16px;line-height:1.3}#comp svg{width:34px;height:34px;fill:#fff;filter:drop-shadow(0 1px 3px #000)}
 #act{position:absolute;right:max(20px,3vw);bottom:max(26px,5vh);width:108px;height:108px;border-radius:50%;pointer-events:auto;background:#0005;box-shadow:inset 0 0 0 2px #fff;font:600 23px/1.05 var(--h);touch-action:none}#act .cap{display:none}#act.hot{background:var(--go);color:#180500;text-shadow:none;box-shadow:0 0 34px #ff5b2e99}#act:active{background:#fff;color:#000;text-shadow:none}
+#skip{position:absolute;right:var(--gx);bottom:max(2.6vh,10px);z-index:3;min-height:44px;padding:6px 14px;font-size:16px;pointer-events:auto;opacity:.85}@media(pointer:coarse){#skip .cap{display:none}}
 #stick{position:absolute;left:0;bottom:0;width:52%;height:62%;pointer-events:auto;touch-action:none}#pad{position:fixed;left:96px;top:calc(100% - 104px);width:128px;height:128px;margin:-64px;border-radius:50%;box-shadow:inset 0 0 0 2px #fff9;background:#0003}#nub{position:absolute;inset:38px;border-radius:50%;background:#fff9}
 #chap{position:absolute;left:var(--gx);bottom:15vh;z-index:2;opacity:0;pointer-events:none}#chap.on{animation:chap 3.4s ease-out}#chap b{display:block;font:600 clamp(42px,6.4vw,84px)/1 var(--h)}#chap span{font-size:18px}.cine #chap{visibility:visible}#hud:not(.cine) #chap{visibility:hidden;transition:visibility .1s}@keyframes chap{0%{opacity:0;transform:translateX(-30px)}14%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}
 @media(pointer:fine){#stick{display:none}#act{width:auto;height:auto;border-radius:2px;padding:12px 18px;display:flex;align-items:center;gap:4px;box-shadow:none;bottom:40px}#act .cap{display:inline-block}#act.hot .cap{color:#180500;border-color:#180500}}
@@ -122,7 +123,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:16px/1.5 Saira,sans-serif;b
   <div id="comp" class="fly" hidden><svg viewBox="0 0 24 24"><path d="M12 2l7 18-7-4.400L5 20z"/></svg><span class="num"></span></div>
   <div id="warn" role="alert"><svg viewBox="0 0 26 22"><path d="M0 11L12 1v6h14v8H12v6z"/></svg><span></span></div>
   <div id="chap"><b></b><span></span></div><div id="big"></div><div id="pop"></div><div id="time" hidden><i></i><u></u></div>
-  <div id="say" aria-live="polite"></div><button id="act" class="fly" type="button" hidden></button>
+  <div id="say" aria-live="polite"></div><button id="act" class="fly" type="button" hidden></button><button id="skip" type="button" hidden><span class="cap">Space</span>Skip</button>
 </div>
 
 <style>
