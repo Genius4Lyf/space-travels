@@ -9,8 +9,8 @@ export const about = f => f.sample ? `Sample flag, ${flagName(f.country)}` : f.f
 // A name on a small board above the pole, always turned to the camera
 export function board(name, sub, mine) {
   const map = canvasTex(640, 176, (c, w, h) => {
-    const F = '"Saira Condensed","Arial Narrow",sans-serif'; let z = 88; do { z -= 4; c.font = `600 ${z}px ${F}`; } while (c.measureText(name).width > w - 72 && z > 40); const a = c.measureText(name).width; let y = 34; do { y -= 1; c.font = `500 ${y}px Saira,"Segoe UI",sans-serif`; } while (c.measureText(sub).width > w - 56 && y > 18);
-    const W = Math.min(w, Math.max(a, c.measureText(sub).width) + 52), x = (w - W) / 2; c.fillStyle = mine ? '#ff5b2e' : '#f4f6f8'; c.fillRect(x, 0, W, h); c.fillStyle = mine ? '#180500' : '#05080c'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.fillText(sub, w / 2, h - 28); c.font = `600 ${z}px ${F}`; c.fillText(name, w / 2, h - 76);
+    const F = '"Saira Condensed","Arial Narrow",sans-serif'; let z = 88; do { z -= 4; c.font = `600 ${z}px ${F}`; } while (c.measureText(name).width > w - 72 && z > 40); const a = c.measureText(name).width; let y = 45; do { y -= 1; c.font = `500 ${y}px Saira,"Segoe UI",sans-serif`; } while (c.measureText(sub).width > w - 56 && y > 18);
+    const W = Math.min(w, Math.max(a, c.measureText(sub).width) + 52), x = (w - W) / 2; c.fillStyle = mine ? '#ff5b2e' : '#f4f6f8'; c.fillRect(x, 0, W, h); c.fillStyle = mine ? '#180500' : '#05080c'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.fillText(sub, w / 2, h - 24); c.font = `600 ${z}px ${F}`; c.fillText(name, w / 2, h - 84);
   });
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, color: 0xd8d8d8, transparent: true, depthWrite: false, fog: false })); s.center.set(0.5, 0); s.scale.set(2.5, 2.5 * 176 / 640, 1); return s;
 }
@@ -35,7 +35,7 @@ export class Field {
   update(dt, cam, p) {
     let hit = null; this.next = null; let best = 1e9; const k = Math.max(1, 0.72 * Math.tan(cam.fov * Math.PI / 360) / Math.tan(28 * Math.PI / 180));
     for (const f of this.flags) {
-      const d = Math.hypot(f.x - p.x, f.z - p.z), c = f.n.getWorldPosition(new THREE.Vector3()).distanceTo(cam.position); f.v = damp(f.v || 0, this.quiet ? 0 : (1 - smooth(20, 30, c)) * smooth(1.6, 3, c), 7, dt); f.n.material.opacity = f.v; f.n.visible = f.v > 0.02; const q = 2.5 * k * Math.min(1.45, Math.max(0.8, c / 11)); f.n.scale.set(q, q * 176 / 640, 1);
+      const d = Math.hypot(f.x - p.x, f.z - p.z), c = f.n.getWorldPosition(new THREE.Vector3()).distanceTo(cam.position); f.v = damp(f.v || 0, this.quiet ? 0 : (1 - smooth(15, 23, c)) * smooth(1.6, 3, c), 7, dt); f.n.material.opacity = f.v; f.n.visible = f.v > 0.02; const q = 2.5 * k * Math.min(1.45, Math.max(0.8, c / 11)); f.n.scale.set(q, q * 176 / 640, 1);
       if (!f.seen) { if (d < 3.2) { f.seen = true; this.read++; hit = f; } else if (d < best) { best = d; this.next = f; } }
     }
     this.far = best; return hit;
