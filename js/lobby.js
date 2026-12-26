@@ -1,7 +1,8 @@
 // The menus live inside this scene. Each menu choice moves planets, ships and the sun into a new shot.
 import * as THREE from 'three';
 import { clamp, damp, smooth, glow, Puffs, touch, freeScene } from './core.js';
-import { planet, stars, sunSprite, ship, rocket, lander, astronaut } from './models.js';
+import { planet, stars, sunSprite, ship, rocket, lander } from './models.js';
+import { astronaut } from './suit.js';
 
 const WORLD = ['moon', 'mars', 'europa', 'titan'], V = (x, y, z) => new THREE.Vector3(x, y, z);
 export class Lobby {
@@ -34,7 +35,7 @@ export class Lobby {
     C.position.set(Math.sin(t * 0.11) * 0.12, Math.sin(t * 0.17) * 0.08, 0); C.rotation.set(-this.sy * 0.014 + Math.sin(t * 0.13) * 0.003, -this.sx * 0.02, 0);
     this.earth.ball.rotation.y += dt * 0.007; this.earth.tick(dt); for (const k of WORLD) this.w[k].ball.rotation.y += dt * 0.014; this.st.position.copy(C.position); this.st.rotation.y += dt * 0.0012; this.ss.position.copy(C.position).addScaledVector(this.sun, 14000);
     this.fly.rotation.set(0.62 + Math.sin(t * 0.21) * 0.05, 0.95 + Math.sin(t * 0.13) * 0.1, -0.8 + Math.sin(t * 0.17) * 0.06); this.fly.fl.set(0.28, dt);
-    this.cr.forEach((o, i) => { o.rotation.y = t * 0.22 + this.spin + [0.6, 0.9, 0.4, 2.6][i]; if (i === 1) o.rotation.x = 0.22; }); snd.quiet(); snd.mood(this.mode === 'title' ? 0.12 : this.mode === 'hangar' ? 0.34 : 0.3);
+    this.cr.forEach((o, i) => { o.rotation.y = t * 0.22 + this.spin + [0.6, 0.9, 0.4, 2.6][i]; if (i === 1) o.rotation.x = 0.22; }); if (this.cr[3].visible) this.cr[3].o.move(dt, {}); snd.quiet(); snd.mood(this.mode === 'title' ? 0.12 : this.mode === 'hangar' ? 0.34 : 0.3);
   }
   dispose() { removeEventListener('pointermove', this.on); freeScene(this.scene); }
 }

@@ -69,7 +69,8 @@ You run it: fill the tanks, set the heading, pick a gap in the wind, close out t
 | `js/main.js` | Menus, save data, ranks, daily missions, challenge codes |
 | `js/lobby.js` | The 3D scene behind the menus |
 | `js/core.js` | Renderer, film look, input, sound and music |
-| `js/models.js` | Planets, stars, spacecraft, astronaut |
+| `js/models.js` | Planets, stars, spacecraft |
+| `js/suit.js` | The astronaut: the skeleton inside the suit, every pose and how it moves |
 | `js/prep.js` | Launch preparation, countdown and ignition |
 | `js/staging.js` | The film moment when the first stage breaks away |
 | `js/sky.js` | The atmosphere, the Earth below it, and the layer facts |

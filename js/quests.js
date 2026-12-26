@@ -19,11 +19,11 @@ class Quest {
   breathe(dt) { const { e } = this, { hud, snd } = this.ctx; e.o2 -= 100 / this.dur * dt; if (e.o2 < 25) this.say('o2', 'Oxygen at 25 percent. Hurry.', 3); if (e.o2 <= 0) this.lose('Your oxygen ran out.', 'Out of oxygen'); }
   lose(why, big) { const { e } = this; if (e.state) return; e.state = 2; e.t1 = e.t; e.why = why; this.act = null; this.hold = false; this.ctx.hud.timing(null); this.ctx.hud.big(big); this.ctx.snd.bad(); }
   // Hold the button at a place until it is done
-  work(dt, secs, word) { this.hold = true; this.act = word; if (this.ctx.input.a) { this.wait += dt / secs; return true; } this.wait = Math.max(0, this.wait - dt * 0.3); return false; }
+  work(dt, secs, word) { this.hold = true; this.act = word; if (this.ctx.input.a) { this.wait += dt / secs; this.e.act = word === 'Wipe' || word === 'Dig' ? 'low' : 'offer'; this.e.effort = 1; return true; } this.wait = Math.max(0, this.wait - dt * 0.3); return false; }
   free() { if (this.hold) this.latch = true; this.hold = false; this.act = null; this.wait = 0; this.ctx.input.tap(); }
   shoot(C, w, l, fov = 50) { const { s } = this.e; w.y = Math.max(w.y, s.height(w.x, w.z) + 0.35); C.position.copy(w); C.lookAt(l); this.ctx.gfx.frame(C, fov); }
   clear() { const { e } = this; e.hz.forEach(h => { if (h.o) e.scene.remove(h.o); if (h.b) e.scene.remove(h.b); }); e.hz = []; this.hz = false; }
-  stand() { const { e } = this; e.v.x = e.v.z = 0; }
+  stand() { const { e } = this; e.v.x = e.v.z = 0; e.act ||= 'awe'; }
   dust(p, n, v, up, size = 1) { const { s } = this.e; for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, q = v * (0.4 + Math.random()); s.dust.emit(p.x + Math.cos(a), p.y + 0.3, p.z + Math.sin(a), Math.cos(a) * q, up * Math.random(), Math.sin(a) * q, size, size * 1.8, 1.4 + Math.random(), 0.5, ...s.W.dust, 0.6); } }
   dim(k) { // How much of the ordinary light is left
     const { s } = this.e, u = s.scene.userData; this.l0 ||= { d: s.dl.intensity, e: s.scene.environmentIntensity, h: s.scene.children.find(o => o.isHemisphereLight), st: u.st?.material.uniforms.o.value }; this.l0.hi ??= this.l0.h.intensity; s.dl.intensity = this.l0.d * k; s.scene.environmentIntensity = lerp(this.l0.e * 0.5, this.l0.e, k); this.l0.h.intensity = this.l0.hi * lerp(0.12, 1, k); if (u.st) u.st.material.uniforms.o.value = this.l0.st * k; for (const q of u.ss || []) q.visible = k > 0.5; if (u.earth) u.earth.visible = k > 0.5; u.vis = k > 0.5 ? 1 : 0;

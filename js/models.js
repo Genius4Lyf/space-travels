@@ -1,4 +1,4 @@
-// Everything you can see that is not terrain: planets, stars, spacecraft, astronaut.
+// Everything you can see that is not terrain: planets, stars, spacecraft.
 import * as THREE from 'three';
 import { T, G, canvasTex, glow, rng, clamp, smooth } from './core.js';
 
@@ -9,8 +9,8 @@ export const LIVERIES = [
   { id: 'eclipse', name: 'Eclipse', body: '#23262b', a: '#f1efe9', b: '#c9392c', need: 14 },
   { id: 'chrome', name: 'Bare metal', body: '#c9ced4', a: '#7a828c', b: '#20242a', need: 30, metal: 0.95 }
 ];
-const std = (color, roughness = 0.5, metalness = 0.1, x = {}) => new THREE.MeshStandardMaterial({ color, roughness, metalness, ...x });
-const M = (geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; return m; };
+export const std = (color, roughness = 0.5, metalness = 0.1, x = {}) => new THREE.MeshStandardMaterial({ color, roughness, metalness, ...x });
+export const M = (geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; return m; };
 const cyl = (a, b, h, s = 32, open = false) => new THREE.CylinderGeometry(a, b, h, s, 1, open);
 function strut(a, b, r, mat) { const d = b.clone().sub(a), m = M(cyl(r, r, d.length(), 8), mat); m.position.copy(a).addScaledVector(d, 0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); return m; }
 
@@ -168,22 +168,6 @@ export function lander(L) {
   const f = flame(0.6, 5.5, 0xd8e8ff, 0x7c9cff); f.position.y = 1.15; f.spark.position.y = 0.9; g.add(f, f.spark); g.fl = f; f.set(0, 0); return g;
 }
 
-/* ---------- astronaut: NASA's Z-2 suit, given a simple skeleton so it can walk. 1.94 units, faces -z ---------- */
-let SUIT; function suitGeo() {
-  if (SUIT) return SUIT; const out = []; G.suit.traverse(o => { if (o.isMesh) { const g = o.geometry, p = g.attributes.position, n = p.count, I = new Uint16Array(n * 4), W = new Float32Array(n * 4);
-    for (let i = 0; i < n; i++) { const x = p.getX(i), y = p.getY(i), side = clamp(0.5 + x * 14), leg = 1 - smooth(0.74, 0.96, y), hand = Math.abs(x) > 0.24 && y > 0.72 ? 0 : 1, l = leg * hand, k = 1 - smooth(0.42, 0.56, y); // bones: 0 body, 1 left thigh, 2 left shin, 3 right thigh, 4 right shin
-      const s = side > 0.5 ? 3 : 1, a = Math.abs(side - 0.5) * 2 * l + (y < 0.7 ? l * (1 - Math.abs(side - 0.5) * 2) : 0); I.set([0, s, s + 1, 0], i * 4); W.set([1 - a, a * (1 - k), a * k, 0], i * 4); }
-    g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(I, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(W, 4)); out.push([g, o.material]); } }); return SUIT = out;
-}
-export function astronaut(L) {
-  const g = new THREE.Group(), body = new THREE.Group(), B = (x, y, p) => { const b = new THREE.Bone(); b.position.set(x, y, 0); p?.add(b); return b; }, root = B(0, 0), tl = B(-0.13, 0.92, root), sl = B(0, -0.43, tl), tr = B(0.13, 0.92, root), sr = B(0, -0.43, tr), bones = [root, tl, sl, tr, sr]; g.add(body); body.add(root); root.updateMatrixWorld(true); const sk = new THREE.Skeleton(bones);
-  for (const [geo, mt] of suitGeo()) { const m = mt.clone(); if (mt.name === 'visor') { Object.assign(m, { metalness: 1, roughness: 0.05 }); m.color.set(0xe0a24a); g.visor = m; } else { m.bumpMap = T.suit_b; m.bumpScale = 1.6; m.color.set(0xd6d4ce); } const s = new THREE.SkinnedMesh(geo, m); s.castShadow = s.receiveShadow = true; s.frustumCulled = false; body.add(s); s.bind(sk, new THREE.Matrix4()); }
-  { const acc = std(L.a, 0.7, 0), b = M(new THREE.BoxGeometry(0.3, 0.05, 0.02), acc, 0, 1.5, 0.43); body.add(b); for (const s of [-1, 1]) body.add(M(new THREE.SphereGeometry(0.022, 10, 8), std(0xffffff, 0.3, 0, { emissive: 0xeaf6ff, emissiveIntensity: 2.4 }), s * 0.2, 1.8, -0.2)); }
-  g.body = body; const J = () => { const j = new THREE.Object3D(); j.k = new THREE.Object3D(); return j; }; g.al = J(); g.ar = J();
-  g.jet = [-1, 1].map(s => { const f = flame(0.07, 0.8, 0xffffff, 0xbfe2ff); f.position.set(s * 0.2, 1, 0.36); f.spark.scale.setScalar(0.5); f.spark.position.copy(f.position); body.add(f, f.spark); f.set(0, 0); return f; });
-  g.walk = (ph, amt, air) => { const s = Math.sin(ph) * amt; tl.rotation.x = s * 0.55 + air * 0.3; tr.rotation.x = -s * 0.55 + air * 0.08; sl.rotation.x = -Math.max(0, -Math.cos(ph)) * amt * 0.8 - air * 0.55; sr.rotation.x = -Math.max(0, Math.cos(ph)) * amt * 0.8 - air * 0.35; body.position.y = Math.abs(Math.cos(ph)) * 0.05 * amt; body.rotation.x = -amt * 0.12; body.rotation.z = Math.sin(ph) * amt * 0.045; };
-  g.walk(0, 0, 0); return g;
-}
 export function rockGeo(seed, detail = 2, rough = 0.35) {
   const g = new THREE.IcosahedronGeometry(1, detail), p = g.attributes.position, v = new THREE.Vector3(), r = rng(seed), k = Array.from({ length: 7 }, () => [new THREE.Vector3(r() * 2 - 1, r() * 2 - 1, r() * 2 - 1).multiplyScalar(2.6), r() * 6.28, r.range(0.4, 1)]);
   for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); let d = 0; k.forEach(([a, b, c], j) => { d += Math.sin(v.dot(a) * (1 + j * 0.3) + b) * c / (1 + j * 0.5); }); v.multiplyScalar(1 + d * rough * 0.32); p.setXYZ(i, v.x, v.y, v.z); }
