@@ -45,7 +45,7 @@ export function surface(ctx, m, { close = false } = {}) {
     if (m.dest === 'moon') { const q2 = planet('earth', 620, sun, 80); const d = new THREE.Vector3(0.3, 0.25, -1).normalize(); q2.rotation.y = 0.6; s.add(q2); follow.push([q2, 9500, d]); s.userData.earth = s.userData.sky = q2; }
     else if (W.two) {
       const b = new THREE.Vector3(...W.two).normalize(), q3 = sunSprite(b, 1, 0.55); q3.children.forEach(c => c.material.color.set(0x8fb4ff)); q.children.forEach(c => c.material.color.set(0xffa566)); s.add(q3); follow.push([q3, 14000, b]); s.userData.ss.push(q3); s.userData.two = b;
-      const g = galaxy(ctx.gfx.renderer, 15000, 1.25), d = new THREE.Vector3(0.2, 0.38, -1).normalize(); g.rotation.set(-0.62, 0.32, 0.5); g.userData.far = 11000; s.userData.sky = g; s.add(g); follow.push([g, 11000, d]);
+      const g = galaxy(ctx.gfx.renderer, 15000, 1.1), d = new THREE.Vector3(0.2, 0.38, -1).normalize(); g.rotation.set(-0.62, 0.32, 0.5); g.userData.far = 11000; s.userData.sky = g; s.add(g); follow.push([g, 11000, d]);
       const m2 = planet('europa', 420, sun, 64); m2.children[0].material.uniforms.gain.value = 1.3; s.add(m2); follow.push([m2, 9000, new THREE.Vector3(-0.72, 0.3, -1).normalize()]); }
     else { const q2 = planet('jupiter', 2300, sun, 96); const d = new THREE.Vector3(0.42, 0.34, -1).normalize(); q2.rotation.z = 0.12; q2.userData.far = 10500; s.userData.sky = q2; s.add(q2); follow.push([q2, 10500, d]); } }
   // Rocks. The big ones are solid.
